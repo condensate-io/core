@@ -3,7 +3,7 @@
 Official Rust client for [Condensate](https://condensate.io) — the open-source Agent Memory System.
 
 [![crates.io](https://img.shields.io/crates/v/condensate)](https://crates.io/crates/condensate)
-[![License](https://img.shields.io/badge/license-BSL%201.1-red)](../../LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../../LICENSE)
 
 ## Installation
 
@@ -116,3 +116,7 @@ Pre-built binaries for Linux x64, macOS x64/arm64, and Windows x64 are attached 
 ## Self-Hosting
 
 See the [main README](../../README.md#getting-started) for Docker Compose setup.
+
+## License
+
+Apache 2.0 — see [LICENSE](../../LICENSE).

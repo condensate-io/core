@@ -3,7 +3,7 @@
 Official Python client for [Condensate](https://condensate.io) — the open-source Agent Memory System.
 
 [![PyPI](https://img.shields.io/pypi/v/condensate)](https://pypi.org/project/condensate/)
-[![License](https://img.shields.io/badge/license-BSL%201.1-red)](../../LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../../LICENSE)
 
 ## Installation
 
@@ -11,9 +11,26 @@ Official Python client for [Condensate](https://condensate.io) — the open-sour
 pip install condensate
 ```
 
-Requires Python 3.9+.
+Requires Python 3.11+.
 
-## Quick Start
+## 10-Line Quick Start (Zero External Dependencies)
+
+By default, `CondensateClient()` runs on an embedded local SQLite causal graph (`~/.condensate/memory.db`) — no Docker, Postgres, or Qdrant required:
+
+```python
+from condensate import CondensateClient
+
+client = CondensateClient()  # Zero-config embedded SQLite (~/.condensate/memory.db)
+client.store_memory("API rate limit is 100 req/min", source="spec-v1.md")
+client.store_memory("API rate limit increased to 500 req/min", source="PR #412")
+
+res = client.retrieve("What is the API rate limit?")
+print(res["answer"])                        # "API rate limit increased to 500 req/min"
+print(res["superseded_assertions"][0])      # Invalidated 100 req/min assertion
+print(res["proof_envelope"]["verified"])    # True (SHA-256 causal provenance chain)
+```
+
+To connect to a self-hosted Postgres + Qdrant cluster, pass `base_url` and `api_key` (or set `CONDENSATE_URL`):
 
 ```python
 from condensate import CondensateClient
@@ -22,19 +39,6 @@ client = CondensateClient(
     base_url="http://localhost:8000",
     api_key="sk-your-api-key"
 )
-
-# Store a memory
-client.store_memory(
-    content="The team decided to use PostgreSQL for the primary store.",
-    type="episodic",
-    metadata={"source": "meeting", "project": "infra-v2"}
-)
-
-# Retrieve relevant memories
-result = client.retrieve("What database did we choose?")
-print(result["answer"])
-print(result["sources"])   # list of episodic item IDs
-print(result["strategy"])  # "recall" | "research" | "meta"
 ```
 
 ## Configuration
@@ -172,3 +176,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```
+
+## License
+
+Apache 2.0 — see [LICENSE](../../LICENSE).

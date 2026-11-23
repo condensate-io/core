@@ -21,7 +21,7 @@
         "storage"
     ],
     "author": "Condensate Systems Pty Ltd",
-    "license": "BSL-1.1",
+    "license": "Apache-2.0",
     "devDependencies": {
         "typescript": "^5.3.3",
         "@types/node": "^20.10.0"

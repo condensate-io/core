@@ -2,6 +2,7 @@
     "name": "@condensate-io/core",
     "version": "0.1.0",
     "description": "MCP Bridge for Condensate Memory System",
+    "license": "Apache-2.0",
     "bin": {
         "condensate-mcp": "./index.js"
     },
@@ -13,7 +14,9 @@
         "index.js",
         "handlers.js",
         "tools.js",
-        "README.md"
+        "embedded.js",
+        "README.md",
+        "LICENSE"
     ],
     "dependencies": {
         "@modelcontextprotocol/sdk": "^1.12.0",

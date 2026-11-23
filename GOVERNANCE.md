@@ -32,7 +32,8 @@ We are committed to providing a friendly, safe and welcoming environment for all
 Please read and adhere to our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## 4. License
- 
- This project is licensed under the **Business Source License 1.1 (BSL 1.1)**:
- -   **Specs, RFCs & Kernel**: BSL 1.1 (Source-available, free for non-commercial/academic use with mandatory attribution)
- -   **Commercial & Enterprise Deployments**: Requires a separate commercial license from Condensate Systems Pty Ltd (`support@condensate.io`)
+
+This project follows an Open-Core ecosystem split:
+-   **Condensate Core (condensate-io/core), Specs, RFCs & SDKs**: Apache 2.0 (Permissive Open Source)
+-   **TurboQuant Qdrant (condensate-io/qdrant)**: Apache 2.0 (Permissive Open Source)
+-   **Verified Agentic Development (condensate-io/verified-agentic-development)**: BSL 1.1 (Enterprise Control Plane & Governance; commercial licensing via support@condensate.io)

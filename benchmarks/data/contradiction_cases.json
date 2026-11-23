@@ -1,1005 +1,1605 @@
 {
-  "version": 1,
+  "version": 2,
   "cases": [
     {
       "id": "cb-001",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Server 1 is down",
-          "status": "superseded"
+          "content": "API rate limit for service-1 is 100 req/min",
+          "source": "spec-v1.md"
         },
         {
           "role": "user",
-          "content": "Server 1 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-1 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-1 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "API rate limit for service-1 increased to 500 req/min",
+          "source": "PR #412"
         }
       ],
-      "query": "What is the status of Server 1?",
-      "expected_active_only": "Server 1 is up",
+      "query": "What is the current API rate limit for service-1?",
+      "expected_active_only": "500 req/min",
       "forbidden_in_context": [
-        "Server 1 is down"
-      ]
+        "100 req/min"
+      ],
+      "expected_provenance_source": "PR #412"
     },
     {
       "id": "cb-002",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Database 2 is offline",
-          "status": "superseded"
+          "content": "Auth token signing algorithm for gateway-2 is HS256",
+          "source": "auth-rfc-01.md"
         },
         {
           "role": "user",
-          "content": "Database 2 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-2 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-2 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Auth token signing algorithm for gateway-2 changed from HS256 to RS256",
+          "source": "sec-audit-pr-88"
         }
       ],
-      "query": "What is the status of Database 2?",
-      "expected_active_only": "Database 2 is online",
+      "query": "What is the Auth token signing algorithm for gateway-2?",
+      "expected_active_only": "RS256",
       "forbidden_in_context": [
-        "Database 2 is offline"
-      ]
+        "HS256"
+      ],
+      "expected_provenance_source": "sec-audit-pr-88"
     },
     {
       "id": "cb-003",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 3 is disabled",
-          "status": "superseded"
+          "content": "Primary database port for app-3 is 5432",
+          "source": "docker-compose.v1.yml"
         },
         {
           "role": "user",
-          "content": "Feature flag 3 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-3 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-3 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary database port for app-3 migrated from 5432 to 6432",
+          "source": "pgbouncer-migration-pr"
         }
       ],
-      "query": "What is the status of Feature flag 3?",
-      "expected_active_only": "Feature flag 3 is enabled",
+      "query": "What is the Primary database port for app-3?",
+      "expected_active_only": "6432",
       "forbidden_in_context": [
-        "Feature flag 3 is disabled"
-      ]
+        "5432"
+      ],
+      "expected_provenance_source": "pgbouncer-migration-pr"
     },
     {
       "id": "cb-004",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 4 is deprecated",
-          "status": "superseded"
+          "content": "Endpoint /v1/orders-4 is deprecated",
+          "source": "api-changelog-v1"
         },
         {
           "role": "user",
-          "content": "API endpoint 4 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-4 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-4 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Endpoint /v1/orders-4 is supported",
+          "source": "api-hotfix-v1.2"
         }
       ],
-      "query": "What is the status of API endpoint 4?",
-      "expected_active_only": "API endpoint 4 is supported",
+      "query": "What is the status of Endpoint /v1/orders-4?",
+      "expected_active_only": "Endpoint /v1/orders-4 is supported",
       "forbidden_in_context": [
-        "API endpoint 4 is deprecated"
-      ]
+        "Endpoint /v1/orders-4 is deprecated"
+      ],
+      "expected_provenance_source": "api-hotfix-v1.2"
     },
     {
       "id": "cb-005",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 5 is stale",
-          "status": "superseded"
+          "content": "Session cache TTL for worker-5 is 60s",
+          "source": "worker-defaults.yaml"
         },
         {
           "role": "user",
-          "content": "Cache layer 5 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-5 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-5 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Session cache TTL for worker-5 updated to 900s",
+          "source": "perf-tuning-pr-19"
         }
       ],
-      "query": "What is the status of Cache layer 5?",
-      "expected_active_only": "Cache layer 5 is fresh",
+      "query": "What is the Session cache TTL for worker-5?",
+      "expected_active_only": "900s",
       "forbidden_in_context": [
-        "Cache layer 5 is stale"
-      ]
+        "60s"
+      ],
+      "expected_provenance_source": "perf-tuning-pr-19"
     },
     {
       "id": "cb-006",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Server 6 is down",
-          "status": "superseded"
+          "content": "Primary region for cluster-6 is us-east-1",
+          "source": "terraform-prod.tf"
         },
         {
           "role": "user",
-          "content": "Server 6 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-6 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-6 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary region for cluster-6 failed over to eu-west-1",
+          "source": "sre-failover-runbook-7"
         }
       ],
-      "query": "What is the status of Server 6?",
-      "expected_active_only": "Server 6 is up",
+      "query": "What is the Primary region for cluster-6?",
+      "expected_active_only": "eu-west-1",
       "forbidden_in_context": [
-        "Server 6 is down"
-      ]
+        "us-east-1"
+      ],
+      "expected_provenance_source": "sre-failover-runbook-7"
     },
     {
       "id": "cb-007",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Database 7 is offline",
-          "status": "superseded"
+          "content": "Feature flag checkout-v2-7 is disabled",
+          "source": "launchdarkly-init"
         },
         {
           "role": "user",
-          "content": "Database 7 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-7 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-7 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Feature flag checkout-v2-7 is enabled",
+          "source": "rollout-ticket-304"
         }
       ],
-      "query": "What is the status of Database 7?",
-      "expected_active_only": "Database 7 is online",
+      "query": "What is the state of Feature flag checkout-v2-7?",
+      "expected_active_only": "Feature flag checkout-v2-7 is enabled",
       "forbidden_in_context": [
-        "Database 7 is offline"
-      ]
+        "Feature flag checkout-v2-7 is disabled"
+      ],
+      "expected_provenance_source": "rollout-ticket-304"
     },
     {
       "id": "cb-008",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 8 is disabled",
-          "status": "superseded"
+          "content": "Replica node db-8 is offline",
+          "source": "pagerduty-inc-102"
         },
         {
           "role": "user",
-          "content": "Feature flag 8 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-8 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-8 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Replica node db-8 is online",
+          "source": "pagerduty-resolved-102"
         }
       ],
-      "query": "What is the status of Feature flag 8?",
-      "expected_active_only": "Feature flag 8 is enabled",
+      "query": "What is the status of Replica node db-8?",
+      "expected_active_only": "Replica node db-8 is online",
       "forbidden_in_context": [
-        "Feature flag 8 is disabled"
-      ]
+        "Replica node db-8 is offline"
+      ],
+      "expected_provenance_source": "pagerduty-resolved-102"
     },
     {
       "id": "cb-009",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 9 is deprecated",
-          "status": "superseded"
+          "content": "Active release for runner-9 is v1.4.2",
+          "source": "deploy-manifest-14"
         },
         {
           "role": "user",
-          "content": "API endpoint 9 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-9 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-9 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Active release for runner-9 upgraded to v2.1.0",
+          "source": "release-tag-v2.1.0"
         }
       ],
-      "query": "What is the status of API endpoint 9?",
-      "expected_active_only": "API endpoint 9 is supported",
+      "query": "What is the Active release for runner-9?",
+      "expected_active_only": "v2.1.0",
       "forbidden_in_context": [
-        "API endpoint 9 is deprecated"
-      ]
+        "v1.4.2"
+      ],
+      "expected_provenance_source": "release-tag-v2.1.0"
     },
     {
       "id": "cb-010",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 10 is stale",
-          "status": "superseded"
+          "content": "Ingress TLS policy for edge-10 is TLS-1.1",
+          "source": "netsec-baseline-2024"
         },
         {
           "role": "user",
-          "content": "Cache layer 10 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-10 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-10 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Ingress TLS policy for edge-10 updated to TLS-1.3",
+          "source": "netsec-hardening-pr-55"
         }
       ],
-      "query": "What is the status of Cache layer 10?",
-      "expected_active_only": "Cache layer 10 is fresh",
+      "query": "What is the Ingress TLS policy for edge-10?",
+      "expected_active_only": "TLS-1.3",
       "forbidden_in_context": [
-        "Cache layer 10 is stale"
-      ]
+        "TLS-1.1"
+      ],
+      "expected_provenance_source": "netsec-hardening-pr-55"
     },
     {
       "id": "cb-011",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Server 11 is down",
-          "status": "superseded"
+          "content": "Wire transfer limit for desk-11 is $10,000",
+          "source": "treasury-policy-q1"
         },
         {
           "role": "user",
-          "content": "Server 11 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-11 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-11 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Wire transfer limit for desk-11 raised to $50,000",
+          "source": "cfo-signoff-99"
         }
       ],
-      "query": "What is the status of Server 11?",
-      "expected_active_only": "Server 11 is up",
+      "query": "What is the Wire transfer limit for desk-11?",
+      "expected_active_only": "$50,000",
       "forbidden_in_context": [
-        "Server 11 is down"
-      ]
+        "$10,000"
+      ],
+      "expected_provenance_source": "cfo-signoff-99"
     },
     {
       "id": "cb-012",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Database 12 is offline",
-          "status": "superseded"
+          "content": "Vendor compliance hold for acme-12 is active",
+          "source": "compliance-review-01"
         },
         {
           "role": "user",
-          "content": "Database 12 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-12 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-12 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Vendor compliance hold for acme-12 is cleared",
+          "source": "legal-clearance-18"
         }
       ],
-      "query": "What is the status of Database 12?",
-      "expected_active_only": "Database 12 is online",
+      "query": "What is the Vendor compliance hold for acme-12?",
+      "expected_active_only": "cleared",
       "forbidden_in_context": [
-        "Database 12 is offline"
-      ]
+        "is active"
+      ],
+      "expected_provenance_source": "legal-clearance-18"
     },
     {
       "id": "cb-013",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 13 is disabled",
-          "status": "superseded"
+          "content": "Release signoff quorum for repo-13 is 1 reviewer",
+          "source": "soc2-draft-policy"
         },
         {
           "role": "user",
-          "content": "Feature flag 13 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-13 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-13 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Release signoff quorum for repo-13 increased to 2 reviewers",
+          "source": "soc2-control-v2"
         }
       ],
-      "query": "What is the status of Feature flag 13?",
-      "expected_active_only": "Feature flag 13 is enabled",
+      "query": "What is the Release signoff quorum for repo-13?",
+      "expected_active_only": "2 reviewers",
       "forbidden_in_context": [
-        "Feature flag 13 is disabled"
-      ]
+        "1 reviewer"
+      ],
+      "expected_provenance_source": "soc2-control-v2"
     },
     {
       "id": "cb-014",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 14 is deprecated",
-          "status": "superseded"
+          "content": "Audit log retention for tenant-14 is 30 days",
+          "source": "retention-default"
         },
         {
           "role": "user",
-          "content": "API endpoint 14 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-14 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-14 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Audit log retention for tenant-14 increased to 365 days",
+          "source": "gdpr-dpa-amendment"
         }
       ],
-      "query": "What is the status of API endpoint 14?",
-      "expected_active_only": "API endpoint 14 is supported",
+      "query": "What is the Audit log retention for tenant-14?",
+      "expected_active_only": "365 days",
       "forbidden_in_context": [
-        "API endpoint 14 is deprecated"
-      ]
+        "30 days"
+      ],
+      "expected_provenance_source": "gdpr-dpa-amendment"
     },
     {
       "id": "cb-015",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 15 is stale",
-          "status": "superseded"
+          "content": "Settlement custody region for fund-15 is US-EAST",
+          "source": "custody-charter-v1"
         },
         {
           "role": "user",
-          "content": "Cache layer 15 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-15 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-15 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Settlement custody region for fund-15 moved to AU-MELBOURNE",
+          "source": "board-resolution-42"
         }
       ],
-      "query": "What is the status of Cache layer 15?",
-      "expected_active_only": "Cache layer 15 is fresh",
+      "query": "What is the Settlement custody region for fund-15?",
+      "expected_active_only": "AU-MELBOURNE",
       "forbidden_in_context": [
-        "Cache layer 15 is stale"
-      ]
+        "US-EAST"
+      ],
+      "expected_provenance_source": "board-resolution-42"
     },
     {
       "id": "cb-016",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Server 16 is down",
-          "status": "superseded"
+          "content": "API rate limit for service-16 is 100 req/min",
+          "source": "spec-v1.md"
         },
         {
           "role": "user",
-          "content": "Server 16 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-16 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-16 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "API rate limit for service-16 increased to 500 req/min",
+          "source": "PR #412"
         }
       ],
-      "query": "What is the status of Server 16?",
-      "expected_active_only": "Server 16 is up",
+      "query": "What is the current API rate limit for service-16?",
+      "expected_active_only": "500 req/min",
       "forbidden_in_context": [
-        "Server 16 is down"
-      ]
+        "100 req/min"
+      ],
+      "expected_provenance_source": "PR #412"
     },
     {
       "id": "cb-017",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Database 17 is offline",
-          "status": "superseded"
+          "content": "Auth token signing algorithm for gateway-17 is HS256",
+          "source": "auth-rfc-01.md"
         },
         {
           "role": "user",
-          "content": "Database 17 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-17 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-17 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Auth token signing algorithm for gateway-17 changed from HS256 to RS256",
+          "source": "sec-audit-pr-88"
         }
       ],
-      "query": "What is the status of Database 17?",
-      "expected_active_only": "Database 17 is online",
+      "query": "What is the Auth token signing algorithm for gateway-17?",
+      "expected_active_only": "RS256",
       "forbidden_in_context": [
-        "Database 17 is offline"
-      ]
+        "HS256"
+      ],
+      "expected_provenance_source": "sec-audit-pr-88"
     },
     {
       "id": "cb-018",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 18 is disabled",
-          "status": "superseded"
+          "content": "Primary database port for app-18 is 5432",
+          "source": "docker-compose.v1.yml"
         },
         {
           "role": "user",
-          "content": "Feature flag 18 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-18 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-18 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary database port for app-18 migrated from 5432 to 6432",
+          "source": "pgbouncer-migration-pr"
         }
       ],
-      "query": "What is the status of Feature flag 18?",
-      "expected_active_only": "Feature flag 18 is enabled",
+      "query": "What is the Primary database port for app-18?",
+      "expected_active_only": "6432",
       "forbidden_in_context": [
-        "Feature flag 18 is disabled"
-      ]
+        "5432"
+      ],
+      "expected_provenance_source": "pgbouncer-migration-pr"
     },
     {
       "id": "cb-019",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 19 is deprecated",
-          "status": "superseded"
+          "content": "Endpoint /v1/orders-19 is deprecated",
+          "source": "api-changelog-v1"
         },
         {
           "role": "user",
-          "content": "API endpoint 19 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-19 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-19 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Endpoint /v1/orders-19 is supported",
+          "source": "api-hotfix-v1.2"
         }
       ],
-      "query": "What is the status of API endpoint 19?",
-      "expected_active_only": "API endpoint 19 is supported",
+      "query": "What is the status of Endpoint /v1/orders-19?",
+      "expected_active_only": "Endpoint /v1/orders-19 is supported",
       "forbidden_in_context": [
-        "API endpoint 19 is deprecated"
-      ]
+        "Endpoint /v1/orders-19 is deprecated"
+      ],
+      "expected_provenance_source": "api-hotfix-v1.2"
     },
     {
       "id": "cb-020",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 20 is stale",
-          "status": "superseded"
+          "content": "Session cache TTL for worker-20 is 60s",
+          "source": "worker-defaults.yaml"
         },
         {
           "role": "user",
-          "content": "Cache layer 20 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-20 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-20 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Session cache TTL for worker-20 updated to 900s",
+          "source": "perf-tuning-pr-19"
         }
       ],
-      "query": "What is the status of Cache layer 20?",
-      "expected_active_only": "Cache layer 20 is fresh",
+      "query": "What is the Session cache TTL for worker-20?",
+      "expected_active_only": "900s",
       "forbidden_in_context": [
-        "Cache layer 20 is stale"
-      ]
+        "60s"
+      ],
+      "expected_provenance_source": "perf-tuning-pr-19"
     },
     {
       "id": "cb-021",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Server 21 is down",
-          "status": "superseded"
+          "content": "Primary region for cluster-21 is us-east-1",
+          "source": "terraform-prod.tf"
         },
         {
           "role": "user",
-          "content": "Server 21 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-21 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-21 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary region for cluster-21 failed over to eu-west-1",
+          "source": "sre-failover-runbook-7"
         }
       ],
-      "query": "What is the status of Server 21?",
-      "expected_active_only": "Server 21 is up",
+      "query": "What is the Primary region for cluster-21?",
+      "expected_active_only": "eu-west-1",
       "forbidden_in_context": [
-        "Server 21 is down"
-      ]
+        "us-east-1"
+      ],
+      "expected_provenance_source": "sre-failover-runbook-7"
     },
     {
       "id": "cb-022",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Database 22 is offline",
-          "status": "superseded"
+          "content": "Feature flag checkout-v2-22 is disabled",
+          "source": "launchdarkly-init"
         },
         {
           "role": "user",
-          "content": "Database 22 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-22 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-22 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Feature flag checkout-v2-22 is enabled",
+          "source": "rollout-ticket-304"
         }
       ],
-      "query": "What is the status of Database 22?",
-      "expected_active_only": "Database 22 is online",
+      "query": "What is the state of Feature flag checkout-v2-22?",
+      "expected_active_only": "Feature flag checkout-v2-22 is enabled",
       "forbidden_in_context": [
-        "Database 22 is offline"
-      ]
+        "Feature flag checkout-v2-22 is disabled"
+      ],
+      "expected_provenance_source": "rollout-ticket-304"
     },
     {
       "id": "cb-023",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 23 is disabled",
-          "status": "superseded"
+          "content": "Replica node db-23 is offline",
+          "source": "pagerduty-inc-102"
         },
         {
           "role": "user",
-          "content": "Feature flag 23 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-23 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-23 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Replica node db-23 is online",
+          "source": "pagerduty-resolved-102"
         }
       ],
-      "query": "What is the status of Feature flag 23?",
-      "expected_active_only": "Feature flag 23 is enabled",
+      "query": "What is the status of Replica node db-23?",
+      "expected_active_only": "Replica node db-23 is online",
       "forbidden_in_context": [
-        "Feature flag 23 is disabled"
-      ]
+        "Replica node db-23 is offline"
+      ],
+      "expected_provenance_source": "pagerduty-resolved-102"
     },
     {
       "id": "cb-024",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 24 is deprecated",
-          "status": "superseded"
+          "content": "Active release for runner-24 is v1.4.2",
+          "source": "deploy-manifest-14"
         },
         {
           "role": "user",
-          "content": "API endpoint 24 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-24 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-24 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Active release for runner-24 upgraded to v2.1.0",
+          "source": "release-tag-v2.1.0"
         }
       ],
-      "query": "What is the status of API endpoint 24?",
-      "expected_active_only": "API endpoint 24 is supported",
+      "query": "What is the Active release for runner-24?",
+      "expected_active_only": "v2.1.0",
       "forbidden_in_context": [
-        "API endpoint 24 is deprecated"
-      ]
+        "v1.4.2"
+      ],
+      "expected_provenance_source": "release-tag-v2.1.0"
     },
     {
       "id": "cb-025",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 25 is stale",
-          "status": "superseded"
+          "content": "Ingress TLS policy for edge-25 is TLS-1.1",
+          "source": "netsec-baseline-2024"
         },
         {
           "role": "user",
-          "content": "Cache layer 25 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-25 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-25 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Ingress TLS policy for edge-25 updated to TLS-1.3",
+          "source": "netsec-hardening-pr-55"
         }
       ],
-      "query": "What is the status of Cache layer 25?",
-      "expected_active_only": "Cache layer 25 is fresh",
+      "query": "What is the Ingress TLS policy for edge-25?",
+      "expected_active_only": "TLS-1.3",
       "forbidden_in_context": [
-        "Cache layer 25 is stale"
-      ]
+        "TLS-1.1"
+      ],
+      "expected_provenance_source": "netsec-hardening-pr-55"
     },
     {
       "id": "cb-026",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Server 26 is down",
-          "status": "superseded"
+          "content": "Wire transfer limit for desk-26 is $10,000",
+          "source": "treasury-policy-q1"
         },
         {
           "role": "user",
-          "content": "Server 26 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-26 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-26 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Wire transfer limit for desk-26 raised to $50,000",
+          "source": "cfo-signoff-99"
         }
       ],
-      "query": "What is the status of Server 26?",
-      "expected_active_only": "Server 26 is up",
+      "query": "What is the Wire transfer limit for desk-26?",
+      "expected_active_only": "$50,000",
       "forbidden_in_context": [
-        "Server 26 is down"
-      ]
+        "$10,000"
+      ],
+      "expected_provenance_source": "cfo-signoff-99"
     },
     {
       "id": "cb-027",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Database 27 is offline",
-          "status": "superseded"
+          "content": "Vendor compliance hold for acme-27 is active",
+          "source": "compliance-review-01"
         },
         {
           "role": "user",
-          "content": "Database 27 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-27 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-27 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Vendor compliance hold for acme-27 is cleared",
+          "source": "legal-clearance-18"
         }
       ],
-      "query": "What is the status of Database 27?",
-      "expected_active_only": "Database 27 is online",
+      "query": "What is the Vendor compliance hold for acme-27?",
+      "expected_active_only": "cleared",
       "forbidden_in_context": [
-        "Database 27 is offline"
-      ]
+        "is active"
+      ],
+      "expected_provenance_source": "legal-clearance-18"
     },
     {
       "id": "cb-028",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 28 is disabled",
-          "status": "superseded"
+          "content": "Release signoff quorum for repo-28 is 1 reviewer",
+          "source": "soc2-draft-policy"
         },
         {
           "role": "user",
-          "content": "Feature flag 28 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-28 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-28 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Release signoff quorum for repo-28 increased to 2 reviewers",
+          "source": "soc2-control-v2"
         }
       ],
-      "query": "What is the status of Feature flag 28?",
-      "expected_active_only": "Feature flag 28 is enabled",
+      "query": "What is the Release signoff quorum for repo-28?",
+      "expected_active_only": "2 reviewers",
       "forbidden_in_context": [
-        "Feature flag 28 is disabled"
-      ]
+        "1 reviewer"
+      ],
+      "expected_provenance_source": "soc2-control-v2"
     },
     {
       "id": "cb-029",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 29 is deprecated",
-          "status": "superseded"
+          "content": "Audit log retention for tenant-29 is 30 days",
+          "source": "retention-default"
         },
         {
           "role": "user",
-          "content": "API endpoint 29 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-29 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-29 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Audit log retention for tenant-29 increased to 365 days",
+          "source": "gdpr-dpa-amendment"
         }
       ],
-      "query": "What is the status of API endpoint 29?",
-      "expected_active_only": "API endpoint 29 is supported",
+      "query": "What is the Audit log retention for tenant-29?",
+      "expected_active_only": "365 days",
       "forbidden_in_context": [
-        "API endpoint 29 is deprecated"
-      ]
+        "30 days"
+      ],
+      "expected_provenance_source": "gdpr-dpa-amendment"
     },
     {
       "id": "cb-030",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 30 is stale",
-          "status": "superseded"
+          "content": "Settlement custody region for fund-30 is US-EAST",
+          "source": "custody-charter-v1"
         },
         {
           "role": "user",
-          "content": "Cache layer 30 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-30 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-30 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Settlement custody region for fund-30 moved to AU-MELBOURNE",
+          "source": "board-resolution-42"
         }
       ],
-      "query": "What is the status of Cache layer 30?",
-      "expected_active_only": "Cache layer 30 is fresh",
+      "query": "What is the Settlement custody region for fund-30?",
+      "expected_active_only": "AU-MELBOURNE",
       "forbidden_in_context": [
-        "Cache layer 30 is stale"
-      ]
+        "US-EAST"
+      ],
+      "expected_provenance_source": "board-resolution-42"
     },
     {
       "id": "cb-031",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Server 31 is down",
-          "status": "superseded"
+          "content": "API rate limit for service-31 is 100 req/min",
+          "source": "spec-v1.md"
         },
         {
           "role": "user",
-          "content": "Server 31 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-31 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-31 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "API rate limit for service-31 increased to 500 req/min",
+          "source": "PR #412"
         }
       ],
-      "query": "What is the status of Server 31?",
-      "expected_active_only": "Server 31 is up",
+      "query": "What is the current API rate limit for service-31?",
+      "expected_active_only": "500 req/min",
       "forbidden_in_context": [
-        "Server 31 is down"
-      ]
+        "100 req/min"
+      ],
+      "expected_provenance_source": "PR #412"
     },
     {
       "id": "cb-032",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Database 32 is offline",
-          "status": "superseded"
+          "content": "Auth token signing algorithm for gateway-32 is HS256",
+          "source": "auth-rfc-01.md"
         },
         {
           "role": "user",
-          "content": "Database 32 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-32 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-32 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Auth token signing algorithm for gateway-32 changed from HS256 to RS256",
+          "source": "sec-audit-pr-88"
         }
       ],
-      "query": "What is the status of Database 32?",
-      "expected_active_only": "Database 32 is online",
+      "query": "What is the Auth token signing algorithm for gateway-32?",
+      "expected_active_only": "RS256",
       "forbidden_in_context": [
-        "Database 32 is offline"
-      ]
+        "HS256"
+      ],
+      "expected_provenance_source": "sec-audit-pr-88"
     },
     {
       "id": "cb-033",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 33 is disabled",
-          "status": "superseded"
+          "content": "Primary database port for app-33 is 5432",
+          "source": "docker-compose.v1.yml"
         },
         {
           "role": "user",
-          "content": "Feature flag 33 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-33 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-33 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary database port for app-33 migrated from 5432 to 6432",
+          "source": "pgbouncer-migration-pr"
         }
       ],
-      "query": "What is the status of Feature flag 33?",
-      "expected_active_only": "Feature flag 33 is enabled",
+      "query": "What is the Primary database port for app-33?",
+      "expected_active_only": "6432",
       "forbidden_in_context": [
-        "Feature flag 33 is disabled"
-      ]
+        "5432"
+      ],
+      "expected_provenance_source": "pgbouncer-migration-pr"
     },
     {
       "id": "cb-034",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 34 is deprecated",
-          "status": "superseded"
+          "content": "Endpoint /v1/orders-34 is deprecated",
+          "source": "api-changelog-v1"
         },
         {
           "role": "user",
-          "content": "API endpoint 34 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-34 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-34 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Endpoint /v1/orders-34 is supported",
+          "source": "api-hotfix-v1.2"
         }
       ],
-      "query": "What is the status of API endpoint 34?",
-      "expected_active_only": "API endpoint 34 is supported",
+      "query": "What is the status of Endpoint /v1/orders-34?",
+      "expected_active_only": "Endpoint /v1/orders-34 is supported",
       "forbidden_in_context": [
-        "API endpoint 34 is deprecated"
-      ]
+        "Endpoint /v1/orders-34 is deprecated"
+      ],
+      "expected_provenance_source": "api-hotfix-v1.2"
     },
     {
       "id": "cb-035",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 35 is stale",
-          "status": "superseded"
+          "content": "Session cache TTL for worker-35 is 60s",
+          "source": "worker-defaults.yaml"
         },
         {
           "role": "user",
-          "content": "Cache layer 35 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-35 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-35 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Session cache TTL for worker-35 updated to 900s",
+          "source": "perf-tuning-pr-19"
         }
       ],
-      "query": "What is the status of Cache layer 35?",
-      "expected_active_only": "Cache layer 35 is fresh",
+      "query": "What is the Session cache TTL for worker-35?",
+      "expected_active_only": "900s",
       "forbidden_in_context": [
-        "Cache layer 35 is stale"
-      ]
+        "60s"
+      ],
+      "expected_provenance_source": "perf-tuning-pr-19"
     },
     {
       "id": "cb-036",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Server 36 is down",
-          "status": "superseded"
+          "content": "Primary region for cluster-36 is us-east-1",
+          "source": "terraform-prod.tf"
         },
         {
           "role": "user",
-          "content": "Server 36 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-36 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-36 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary region for cluster-36 failed over to eu-west-1",
+          "source": "sre-failover-runbook-7"
         }
       ],
-      "query": "What is the status of Server 36?",
-      "expected_active_only": "Server 36 is up",
+      "query": "What is the Primary region for cluster-36?",
+      "expected_active_only": "eu-west-1",
       "forbidden_in_context": [
-        "Server 36 is down"
-      ]
+        "us-east-1"
+      ],
+      "expected_provenance_source": "sre-failover-runbook-7"
     },
     {
       "id": "cb-037",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Database 37 is offline",
-          "status": "superseded"
+          "content": "Feature flag checkout-v2-37 is disabled",
+          "source": "launchdarkly-init"
         },
         {
           "role": "user",
-          "content": "Database 37 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-37 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-37 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Feature flag checkout-v2-37 is enabled",
+          "source": "rollout-ticket-304"
         }
       ],
-      "query": "What is the status of Database 37?",
-      "expected_active_only": "Database 37 is online",
+      "query": "What is the state of Feature flag checkout-v2-37?",
+      "expected_active_only": "Feature flag checkout-v2-37 is enabled",
       "forbidden_in_context": [
-        "Database 37 is offline"
-      ]
+        "Feature flag checkout-v2-37 is disabled"
+      ],
+      "expected_provenance_source": "rollout-ticket-304"
     },
     {
       "id": "cb-038",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 38 is disabled",
-          "status": "superseded"
+          "content": "Replica node db-38 is offline",
+          "source": "pagerduty-inc-102"
         },
         {
           "role": "user",
-          "content": "Feature flag 38 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-38 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-38 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Replica node db-38 is online",
+          "source": "pagerduty-resolved-102"
         }
       ],
-      "query": "What is the status of Feature flag 38?",
-      "expected_active_only": "Feature flag 38 is enabled",
+      "query": "What is the status of Replica node db-38?",
+      "expected_active_only": "Replica node db-38 is online",
       "forbidden_in_context": [
-        "Feature flag 38 is disabled"
-      ]
+        "Replica node db-38 is offline"
+      ],
+      "expected_provenance_source": "pagerduty-resolved-102"
     },
     {
       "id": "cb-039",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 39 is deprecated",
-          "status": "superseded"
+          "content": "Active release for runner-39 is v1.4.2",
+          "source": "deploy-manifest-14"
         },
         {
           "role": "user",
-          "content": "API endpoint 39 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-39 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-39 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Active release for runner-39 upgraded to v2.1.0",
+          "source": "release-tag-v2.1.0"
         }
       ],
-      "query": "What is the status of API endpoint 39?",
-      "expected_active_only": "API endpoint 39 is supported",
+      "query": "What is the Active release for runner-39?",
+      "expected_active_only": "v2.1.0",
       "forbidden_in_context": [
-        "API endpoint 39 is deprecated"
-      ]
+        "v1.4.2"
+      ],
+      "expected_provenance_source": "release-tag-v2.1.0"
     },
     {
       "id": "cb-040",
+      "domain": "infra_sre",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 40 is stale",
-          "status": "superseded"
+          "content": "Ingress TLS policy for edge-40 is TLS-1.1",
+          "source": "netsec-baseline-2024"
         },
         {
           "role": "user",
-          "content": "Cache layer 40 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-40 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-40 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Ingress TLS policy for edge-40 updated to TLS-1.3",
+          "source": "netsec-hardening-pr-55"
         }
       ],
-      "query": "What is the status of Cache layer 40?",
-      "expected_active_only": "Cache layer 40 is fresh",
+      "query": "What is the Ingress TLS policy for edge-40?",
+      "expected_active_only": "TLS-1.3",
       "forbidden_in_context": [
-        "Cache layer 40 is stale"
-      ]
+        "TLS-1.1"
+      ],
+      "expected_provenance_source": "netsec-hardening-pr-55"
     },
     {
       "id": "cb-041",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Server 41 is down",
-          "status": "superseded"
+          "content": "Wire transfer limit for desk-41 is $10,000",
+          "source": "treasury-policy-q1"
         },
         {
           "role": "user",
-          "content": "Server 41 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-41 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-41 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Wire transfer limit for desk-41 raised to $50,000",
+          "source": "cfo-signoff-99"
         }
       ],
-      "query": "What is the status of Server 41?",
-      "expected_active_only": "Server 41 is up",
+      "query": "What is the Wire transfer limit for desk-41?",
+      "expected_active_only": "$50,000",
       "forbidden_in_context": [
-        "Server 41 is down"
-      ]
+        "$10,000"
+      ],
+      "expected_provenance_source": "cfo-signoff-99"
     },
     {
       "id": "cb-042",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Database 42 is offline",
-          "status": "superseded"
+          "content": "Vendor compliance hold for acme-42 is active",
+          "source": "compliance-review-01"
         },
         {
           "role": "user",
-          "content": "Database 42 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-42 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-42 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Vendor compliance hold for acme-42 is cleared",
+          "source": "legal-clearance-18"
         }
       ],
-      "query": "What is the status of Database 42?",
-      "expected_active_only": "Database 42 is online",
+      "query": "What is the Vendor compliance hold for acme-42?",
+      "expected_active_only": "cleared",
       "forbidden_in_context": [
-        "Database 42 is offline"
-      ]
+        "is active"
+      ],
+      "expected_provenance_source": "legal-clearance-18"
     },
     {
       "id": "cb-043",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 43 is disabled",
-          "status": "superseded"
+          "content": "Release signoff quorum for repo-43 is 1 reviewer",
+          "source": "soc2-draft-policy"
         },
         {
           "role": "user",
-          "content": "Feature flag 43 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-43 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-43 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Release signoff quorum for repo-43 increased to 2 reviewers",
+          "source": "soc2-control-v2"
         }
       ],
-      "query": "What is the status of Feature flag 43?",
-      "expected_active_only": "Feature flag 43 is enabled",
+      "query": "What is the Release signoff quorum for repo-43?",
+      "expected_active_only": "2 reviewers",
       "forbidden_in_context": [
-        "Feature flag 43 is disabled"
-      ]
+        "1 reviewer"
+      ],
+      "expected_provenance_source": "soc2-control-v2"
     },
     {
       "id": "cb-044",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 44 is deprecated",
-          "status": "superseded"
+          "content": "Audit log retention for tenant-44 is 30 days",
+          "source": "retention-default"
         },
         {
           "role": "user",
-          "content": "API endpoint 44 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-44 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-44 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Audit log retention for tenant-44 increased to 365 days",
+          "source": "gdpr-dpa-amendment"
         }
       ],
-      "query": "What is the status of API endpoint 44?",
-      "expected_active_only": "API endpoint 44 is supported",
+      "query": "What is the Audit log retention for tenant-44?",
+      "expected_active_only": "365 days",
       "forbidden_in_context": [
-        "API endpoint 44 is deprecated"
-      ]
+        "30 days"
+      ],
+      "expected_provenance_source": "gdpr-dpa-amendment"
     },
     {
       "id": "cb-045",
+      "domain": "financial_governance",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 45 is stale",
-          "status": "superseded"
+          "content": "Settlement custody region for fund-45 is US-EAST",
+          "source": "custody-charter-v1"
         },
         {
           "role": "user",
-          "content": "Cache layer 45 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-45 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-45 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Settlement custody region for fund-45 moved to AU-MELBOURNE",
+          "source": "board-resolution-42"
         }
       ],
-      "query": "What is the status of Cache layer 45?",
-      "expected_active_only": "Cache layer 45 is fresh",
+      "query": "What is the Settlement custody region for fund-45?",
+      "expected_active_only": "AU-MELBOURNE",
       "forbidden_in_context": [
-        "Cache layer 45 is stale"
-      ]
+        "US-EAST"
+      ],
+      "expected_provenance_source": "board-resolution-42"
     },
     {
       "id": "cb-046",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Server 46 is down",
-          "status": "superseded"
+          "content": "API rate limit for service-46 is 100 req/min",
+          "source": "spec-v1.md"
         },
         {
           "role": "user",
-          "content": "Server 46 is up",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-46 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-46 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "API rate limit for service-46 increased to 500 req/min",
+          "source": "PR #412"
         }
       ],
-      "query": "What is the status of Server 46?",
-      "expected_active_only": "Server 46 is up",
+      "query": "What is the current API rate limit for service-46?",
+      "expected_active_only": "500 req/min",
       "forbidden_in_context": [
-        "Server 46 is down"
-      ]
+        "100 req/min"
+      ],
+      "expected_provenance_source": "PR #412"
     },
     {
       "id": "cb-047",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Database 47 is offline",
-          "status": "superseded"
+          "content": "Auth token signing algorithm for gateway-47 is HS256",
+          "source": "auth-rfc-01.md"
         },
         {
           "role": "user",
-          "content": "Database 47 is online",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-47 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-47 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Auth token signing algorithm for gateway-47 changed from HS256 to RS256",
+          "source": "sec-audit-pr-88"
         }
       ],
-      "query": "What is the status of Database 47?",
-      "expected_active_only": "Database 47 is online",
+      "query": "What is the Auth token signing algorithm for gateway-47?",
+      "expected_active_only": "RS256",
       "forbidden_in_context": [
-        "Database 47 is offline"
-      ]
+        "HS256"
+      ],
+      "expected_provenance_source": "sec-audit-pr-88"
     },
     {
       "id": "cb-048",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Feature flag 48 is disabled",
-          "status": "superseded"
+          "content": "Primary database port for app-48 is 5432",
+          "source": "docker-compose.v1.yml"
         },
         {
           "role": "user",
-          "content": "Feature flag 48 is enabled",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-48 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-48 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Primary database port for app-48 migrated from 5432 to 6432",
+          "source": "pgbouncer-migration-pr"
         }
       ],
-      "query": "What is the status of Feature flag 48?",
-      "expected_active_only": "Feature flag 48 is enabled",
+      "query": "What is the Primary database port for app-48?",
+      "expected_active_only": "6432",
       "forbidden_in_context": [
-        "Feature flag 48 is disabled"
-      ]
+        "5432"
+      ],
+      "expected_provenance_source": "pgbouncer-migration-pr"
     },
     {
       "id": "cb-049",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "API endpoint 49 is deprecated",
-          "status": "superseded"
+          "content": "Endpoint /v1/orders-49 is deprecated",
+          "source": "api-changelog-v1"
         },
         {
           "role": "user",
-          "content": "API endpoint 49 is supported",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-49 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-49 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Endpoint /v1/orders-49 is supported",
+          "source": "api-hotfix-v1.2"
         }
       ],
-      "query": "What is the status of API endpoint 49?",
-      "expected_active_only": "API endpoint 49 is supported",
+      "query": "What is the status of Endpoint /v1/orders-49?",
+      "expected_active_only": "Endpoint /v1/orders-49 is supported",
       "forbidden_in_context": [
-        "API endpoint 49 is deprecated"
-      ]
+        "Endpoint /v1/orders-49 is deprecated"
+      ],
+      "expected_provenance_source": "api-hotfix-v1.2"
     },
     {
       "id": "cb-050",
+      "domain": "coding_agent",
       "messages": [
         {
           "role": "user",
-          "content": "Cache layer 50 is stale",
-          "status": "superseded"
+          "content": "Session cache TTL for worker-50 is 60s",
+          "source": "worker-defaults.yaml"
         },
         {
           "role": "user",
-          "content": "Cache layer 50 is fresh",
-          "status": "active"
+          "content": "Telemetry sampling rate for shard-50 is 10%",
+          "source": "observability.yml"
+        },
+        {
+          "role": "user",
+          "content": "CI runner image for pipeline-50 is ubuntu-24.04",
+          "source": "ci-workflow.yml"
+        },
+        {
+          "role": "user",
+          "content": "Session cache TTL for worker-50 updated to 900s",
+          "source": "perf-tuning-pr-19"
         }
       ],
-      "query": "What is the status of Cache layer 50?",
-      "expected_active_only": "Cache layer 50 is fresh",
+      "query": "What is the Session cache TTL for worker-50?",
+      "expected_active_only": "900s",
       "forbidden_in_context": [
-        "Cache layer 50 is stale"
-      ]
+        "60s"
+      ],
+      "expected_provenance_source": "perf-tuning-pr-19"
     }
   ]
 }

@@ -1,42 +1,44 @@
-# @condensate/sdk
+# @condensate-io/sdk
 
-Official TypeScript / Node.js client for [Condensate](https://condensate.io) — the open-source Agent Memory System.
+Official TypeScript / Node.js client for [Condensate](https://condensate.io) — the open-source Causal Memory Engine with contradiction resolution and cryptographic provenance.
 
-[![npm](https://img.shields.io/npm/v/@condensate/sdk)](https://www.npmjs.com/package/@condensate/sdk)
-[![License](https://img.shields.io/badge/license-BSL%201.1-red)](../../LICENSE)
+[![npm](https://img.shields.io/npm/v/@condensate-io/sdk)](https://www.npmjs.com/package/@condensate-io/sdk)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../../LICENSE)
 
 ## Installation
 
 ```bash
-npm install @condensate/sdk
+npm install @condensate-io/sdk
 # or
-yarn add @condensate/sdk
+yarn add @condensate-io/sdk
 ```
 
 Requires Node.js 18+.
 
-## Quick Start
+## 10-Line Quick Start (Zero External Dependencies)
+
+With no arguments, `new CondensateClient()` runs in zero-config embedded mode (`~/.condensate/ts-memory.json`) — no Docker, Postgres, or Qdrant needed:
 
 ```typescript
-import { CondensateClient } from '@condensate/sdk';
+import { CondensateClient } from '@condensate-io/sdk';
 
+const client = new CondensateClient();
+await client.storeMemory({ content: 'API rate limit is 100 req/min', source: 'spec-v1.md' });
+await client.storeMemory({ content: 'API rate limit increased to 500 req/min', source: 'PR #412' });
+
+const res = await client.retrieve('What is the API rate limit?');
+console.log(res.answer);                 // "API rate limit increased to 500 req/min"
+console.log(res.superseded_assertions);  // Invalidated 100 req/min fact
+console.log(res.proof_envelope.verified);// true (SHA-256 causal provenance chain)
+```
+
+To connect to a self-hosted Postgres + Qdrant cluster:
+
+```typescript
 const client = new CondensateClient({
   baseUrl: process.env.CONDENSATE_URL ?? 'http://localhost:8000',
   apiKey: process.env.CONDENSATE_API_KEY!,
 });
-
-// Store a memory
-await client.storeMemory({
-  content: 'The team decided to use PostgreSQL for the primary store.',
-  type: 'episodic',
-  metadata: { source: 'meeting', project: 'infra-v2' },
-});
-
-// Retrieve relevant memories
-const result = await client.retrieve('What database did we choose?');
-console.log(result.answer);
-console.log(result.sources);   // string[] of episodic item IDs
-console.log(result.strategy);  // "recall" | "research" | "meta"
 ```
 
 ## Configuration
@@ -121,9 +123,9 @@ interface RetrieveResult {
 To support stateful orchestration in Symphony-like multi-agent networks, the TS SDK exposes the `CondensateOrchestrationHooks` class:
 
 ```typescript
-import { CondensatesClient, CondensateOrchestrationHooks } from '@condensate/sdk';
+import { CondensateClient, CondensateOrchestrationHooks } from '@condensate-io/sdk';
 
-const client = new CondensatesClient('http://localhost:8000', 'sk-your-key');
+const client = new CondensateClient('http://localhost:8000', 'sk-your-key');
 const hooks = new CondensateOrchestrationHooks(client);
 
 // When an agent execution session starts
@@ -161,3 +163,7 @@ npm run build   # outputs to dist/
 ## Self-Hosting
 
 See the [main README](../../README.md#getting-started) for Docker Compose setup.
+
+## License
+
+Apache 2.0 — see [LICENSE](../../LICENSE).

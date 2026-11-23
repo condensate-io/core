@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 
 /**
- * Condensate MCP Bridge
+ * Condensate MCP Bridge (@condensate-io/core)
  *
- * This is a lightweight Node.js wrapper that exposes the Condensate
- * Python server as a standard MCP server over Stdio.
- *
- * It allows "npx @condensate/core" to work instantly.
+ * Exposes Condensate as a standard MCP server over Stdio.
+ * Connects to a running Condensate Core HTTP server when CONDENSATE_URL is
+ * reachable, or falls back transparently to a zero-config embedded causal
+ * memory store (~/.condensate/mcp-memory.json).
  */
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import axios from "axios";
-import { executeToolCall } from "./handlers.js";
+import { EmbeddedMcpStore } from "./embedded.js";
+import { executeEmbeddedToolCall, executeToolCall, isConnectionError } from "./handlers.js";
 import {
     BRIDGE_ONLY_TOOLS,
     SERVER_PROXY_TOOL_NAMES,
@@ -25,6 +26,39 @@ import {
 
 const CONDENSATE_URL = process.env.CONDENSATE_URL || "http://localhost:8000";
 const API_KEY = process.env.CONDENSATE_API_KEY;
+const USE_EMBEDDED = process.env.CONDENSATE_EMBEDDED === "1";
+const ALLOW_EMBEDDED_FALLBACK = !process.env.CONDENSATE_URL || process.env.CONDENSATE_EMBEDDED === "auto";
+
+const embeddedStore = new EmbeddedMcpStore();
+
+const EMBEDDED_SERVER_TOOLS = [
+    {
+        name: "store_memory",
+        description: "Store an observation and resolve contradictions in the embedded causal graph.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                content: { type: "string" },
+                type: { type: "string", default: "episodic" },
+                source: { type: "string" },
+                project_id: { type: "string" },
+            },
+            required: ["content"],
+        },
+    },
+    {
+        name: "query_graph",
+        description: "Query active conflict-resolved assertions and SHA-256 provenance.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                query: { type: "string" },
+                limit: { type: "integer" },
+            },
+            required: ["query"],
+        },
+    },
+];
 
 const server = new Server(
     {
@@ -38,36 +72,53 @@ const server = new Server(
     }
 );
 
-// Proxy Tool Listing — merge HTTP server catalog with bridge-only tools
 server.setRequestHandler(ListToolsRequestSchema, async () => {
+    if (USE_EMBEDDED) {
+        return { tools: mergeToolCatalog(EMBEDDED_SERVER_TOOLS, BRIDGE_ONLY_TOOLS) };
+    }
     try {
         let serverTools = [];
         try {
             serverTools = await fetchServerTools(axios, CONDENSATE_URL, API_KEY);
         } catch (error) {
-            console.error("Could not fetch /mcp/tools from server, using bridge-only catalog:", error.message);
+            console.error("Could not fetch /mcp/tools from server, using embedded/bridge catalog:", error.message);
+            if (ALLOW_EMBEDDED_FALLBACK) {
+                serverTools = EMBEDDED_SERVER_TOOLS;
+            }
         }
         return { tools: mergeToolCatalog(serverTools, BRIDGE_ONLY_TOOLS) };
     } catch (error) {
         console.error("Failed to list tools:", error);
-        return { tools: BRIDGE_ONLY_TOOLS };
+        return { tools: mergeToolCatalog(EMBEDDED_SERVER_TOOLS, BRIDGE_ONLY_TOOLS) };
     }
 });
 
-// Proxy Tool Execution
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     try {
         const deps = {
             axios,
             condensateUrl: CONDENSATE_URL,
             apiKey: API_KEY,
+            useEmbedded: USE_EMBEDDED,
+            allowEmbeddedFallback: ALLOW_EMBEDDED_FALLBACK,
+            embeddedStore,
         };
         const toolName = request.params.name;
         const args = request.params.arguments ?? {};
 
         if (toolName === "add_memory" || SERVER_PROXY_TOOL_NAMES.has(toolName)) {
+            if (USE_EMBEDDED) {
+                return executeEmbeddedToolCall(toolName, args, embeddedStore);
+            }
             const mapped = mapToServerTool(toolName, args);
-            return await proxyServerToolCall(mapped.name, mapped.arguments, deps);
+            try {
+                return await proxyServerToolCall(mapped.name, mapped.arguments, deps);
+            } catch (error) {
+                if (ALLOW_EMBEDDED_FALLBACK && isConnectionError(error)) {
+                    return executeEmbeddedToolCall(toolName, args, embeddedStore);
+                }
+                throw error;
+            }
         }
 
         return await executeToolCall(toolName, args, deps);

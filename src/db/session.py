@@ -17,6 +17,8 @@ def _json_serializer(obj):
 
 def _pool_kw():
     """Tune QueuePool for concurrent API + MCP + background work (e.g. parallel OmniSim)."""
+    if DATABASE_URL.startswith("sqlite"):
+        return {"connect_args": {"check_same_thread": False}}
     return {
         "pool_size": int(os.getenv("SQLALCHEMY_POOL_SIZE", "30")),
         "max_overflow": int(os.getenv("SQLALCHEMY_MAX_OVERFLOW", "50")),
@@ -42,10 +44,23 @@ def init_db():
         pass
 
     import logging
+
+    log = logging.getLogger("init_db")
+    if DATABASE_URL.startswith("sqlite"):
+        from sqlalchemy.dialects.postgresql import JSONB as _PG_JSONB
+        from sqlalchemy.ext.compiler import compiles
+
+        @compiles(_PG_JSONB, "sqlite")
+        def _compile_pg_jsonb_sqlite(element, compiler, **kw):
+            return "JSON"
+
+        log.info("Initializing embedded SQLite schema via SQLAlchemy metadata...")
+        Base.metadata.create_all(bind=engine)
+        return
+
     from alembic import command
     from alembic.config import Config
 
-    log = logging.getLogger("init_db")
     log.info("Running database migrations via Alembic...")
     try:
         alembic_cfg = Config("alembic.ini")
@@ -71,17 +86,23 @@ def get_db():
 
 from qdrant_client import QdrantClient
 
-# Qdrant URL from environment
+# Qdrant URL or local disk path from environment
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = os.getenv("QDRANT_PORT", "6333")
+QDRANT_PATH = os.getenv("QDRANT_PATH", None)
 QDRANT_URL = os.getenv("QDRANT_URL", f"http://{QDRANT_HOST}:{QDRANT_PORT}")
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", None)
 
 def get_qdrant():
     """
-    Dependency for Qdrant Client.
+    Dependency for Qdrant Client (supports local embedded disk/memory or remote server).
     """
-    client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY)
+    if QDRANT_PATH:
+        client = QdrantClient(path=QDRANT_PATH)
+    elif QDRANT_URL == ":memory:":
+        client = QdrantClient(":memory:")
+    else:
+        client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY)
     try:
         yield client
     finally:

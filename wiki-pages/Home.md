@@ -99,8 +99,8 @@ print(result["answer"])
 | SDK | Install | Docs |
 |-----|---------|------|
 | Python | `pip install condensate` | [sdks/python](https://github.com/condensate-io/core/tree/main/sdks/python) |
-| TypeScript | `npm install @condensate/sdk` | [sdks/ts](https://github.com/condensate-io/core/tree/main/sdks/ts) |
-| MCP Bridge | `npx -y @condensate/core` | [sdks/mcp-bridge](https://github.com/condensate-io/core/tree/main/sdks/mcp-bridge) |
+| TypeScript | `npm install @condensate-io/sdk` | [sdks/ts](https://github.com/condensate-io/core/tree/main/sdks/ts) |
+| MCP Bridge | `npx -y @condensate-io/core` | [sdks/mcp-bridge](https://github.com/condensate-io/core/tree/main/sdks/mcp-bridge) |
 | Rust | `cargo add condensate` | [sdks/rust](https://github.com/condensate-io/core/tree/main/sdks/rust) |
 | Go | `go get github.com/condensate/condensate-go-sdk` | [sdks/go](https://github.com/condensate-io/core/tree/main/sdks/go) |
 
@@ -127,7 +127,7 @@ Condensate works with any OpenAI-compatible LLM provider and any MCP-compatible 
 | 💻 **GitHub** | [https://github.com/condensate-io/core](https://github.com/condensate-io/core) |
 | 💼 **LinkedIn** | [https://www.linkedin.com/company/condensate-io/](https://www.linkedin.com/company/condensate-io/) |
 | 📍 **Location** | Melbourne, Victoria, Australia |
-| 📄 **License** | BSL 1.1 (Non-commercial) / Commercial on request |
+| 📄 **License** | Apache 2.0 |
 
 ---
 

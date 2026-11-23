@@ -1,9 +1,13 @@
-# @condensate/core — MCP Bridge
+# @condensate-io/core — MCP Bridge
 
-Expose your [Condensate](https://condensate.io) memory server as a **Model Context Protocol (MCP)** server. Lets Claude, Cursor, Windsurf, and any MCP-compatible agent use Condensate as persistent memory — with a single `npx` command.
+Expose [Condensate](https://condensate.io) as a **Model Context Protocol (MCP)** server with zero external dependencies. Lets Claude, Cursor, Windsurf, and any MCP-compatible agent use Condensate's causal memory graph and cryptographic provenance — with a single `npx` command.
 
-[![npm](https://img.shields.io/npm/v/@condensate/core)](https://www.npmjs.com/package/@condensate/core)
-[![License](https://img.shields.io/badge/license-BSL%201.1-red)](../../LICENSE)
+[![npm](https://img.shields.io/npm/v/@condensate-io/core)](https://www.npmjs.com/package/@condensate-io/core)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../../LICENSE)
+
+## Zero-Config Embedded Mode (Default)
+
+When no `CONDENSATE_URL` server is configured or reachable, `@condensate-io/core` automatically runs an **embedded local causal graph** (`~/.condensate/mcp-memory.db`) with automatic contradiction resolution and SHA-256 provenance chains.
 
 ## Quick Start (Claude Desktop)
 
@@ -14,7 +18,20 @@ Add to your `claude_desktop_config.json`:
   "mcpServers": {
     "condensate": {
       "command": "npx",
-      "args": ["-y", "@condensate/core"],
+      "args": ["-y", "@condensate-io/core"]
+    }
+  }
+}
+```
+
+Or connect to a self-hosted Postgres + Qdrant Condensate Core server by setting `env`:
+
+```json
+{
+  "mcpServers": {
+    "condensate": {
+      "command": "npx",
+      "args": ["-y", "@condensate-io/core"],
       "env": {
         "CONDENSATE_URL": "http://localhost:8000",
         "CONDENSATE_API_KEY": "sk-your-api-key"
@@ -24,7 +41,7 @@ Add to your `claude_desktop_config.json`:
 }
 ```
 
-Restart Claude Desktop. The `add_memory` and `retrieve_memory` tools will appear automatically.
+Restart Claude Desktop. The `add_memory`, `record_assertion`, and `retrieve_memory` tools will appear automatically.
 
 ## Quick Start (Cursor)
 
@@ -35,11 +52,7 @@ Add to `.cursor/mcp.json` in your project root:
   "mcpServers": {
     "condensate": {
       "command": "npx",
-      "args": ["-y", "@condensate/core"],
-      "env": {
-        "CONDENSATE_URL": "http://localhost:8000",
-        "CONDENSATE_API_KEY": "sk-your-api-key"
-      }
+      "args": ["-y", "@condensate-io/core"]
     }
   }
 }
@@ -53,11 +66,7 @@ Add to your Windsurf MCP settings:
 {
   "condensate": {
     "command": "npx",
-    "args": ["-y", "@condensate/core"],
-    "env": {
-      "CONDENSATE_URL": "http://localhost:8000",
-      "CONDENSATE_API_KEY": "sk-your-api-key"
-    }
+    "args": ["-y", "@condensate-io/core"]
   }
 }
 ```
@@ -112,3 +121,7 @@ cd core/sdks/mcp-bridge
 npm install
 CONDENSATE_URL=http://localhost:8000 CONDENSATE_API_KEY=sk-xxx node index.js
 ```
+
+## License
+
+Apache 2.0 — see [LICENSE](../../LICENSE).

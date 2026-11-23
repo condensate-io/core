@@ -1,6 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { buildRequestHeaders, executeToolCall } from "./handlers.js";
+import { EmbeddedMcpStore } from "./embedded.js";
 
 describe("buildRequestHeaders", () => {
     test("includes Authorization when apiKey is set", () => {
@@ -142,5 +143,34 @@ describe("record_assertion", () => {
                 ),
             { message: "server error" }
         );
+    });
+});
+
+describe("embedded fallback mode", () => {
+    test("resolves contradictions and verifies SHA-256 provenance on ECONNREFUSED", async () => {
+        const embeddedStore = new EmbeddedMcpStore(":memory:");
+        const axios = {
+            post: async () => {
+                const err = new Error("connect ECONNREFUSED 127.0.0.1:8000");
+                err.code = "ECONNREFUSED";
+                throw err;
+            },
+        };
+        const deps = {
+            axios,
+            condensateUrl: "http://localhost:8000",
+            apiKey: undefined,
+            allowEmbeddedFallback: true,
+            embeddedStore,
+        };
+
+        await executeToolCall("add_memory", { text: "API rate limit is 100 req/min", source: "spec-v1" }, deps);
+        await executeToolCall("add_memory", { text: "API rate limit increased to 500 req/min", source: "PR #412" }, deps);
+        const res = await executeToolCall("retrieve_memory", { query: "What is the API rate limit?" }, deps);
+
+        assert.match(res.content[0].text, /500 req\/min/);
+        assert.doesNotMatch(res.content[0].text, /100 req\/min/);
+        assert.match(res.content[0].text, /verified=true/);
+        assert.match(res.content[0].text, /superseded=1/);
     });
 });
