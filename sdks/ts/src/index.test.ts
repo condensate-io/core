@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
-import { CondensatesClient, ItemBuilder } from './index';
-import type { EpisodicItem } from './index';
+import { CondensateClient, CondensatesClient, ItemBuilder } from './index';
+import type { EpisodicItem, RetrieveResult } from './index';
 
 test('ItemBuilder.build throws when text is missing', () => {
     const builder = new ItemBuilder('550e8400-e29b-41d4-a716-446655440000');
@@ -162,4 +162,39 @@ test('CondensatesClient.queryAssertions maps admin learning rows', async (t) => 
     assert.equal(assertions[0]?.formatted_statement, 'Water boils at 100C');
     assert.equal(assertions[0]?.confidence, 0.91);
     assert.equal(assertions[0]?.status, 'active');
+});
+
+test('CondensateClient zero-config embedded mode resolves contradictions and verifies SHA-256 provenance', async () => {
+    const client = new CondensateClient({ embedded: true, dbPath: ':memory:' });
+    assert.equal(client.embedded, true);
+
+    await client.storeMemory({ content: 'API rate limit is 100 req/min', source: 'spec-v1.md' });
+    await client.storeMemory({ content: 'API rate limit increased to 500 req/min', source: 'PR #412' });
+    await client.storeMemory({ content: 'Database pool size is 30', source: 'ops.md' });
+
+    const res = (await client.retrieve('What is the API rate limit?')) as RetrieveResult;
+    assert.match(res.answer, /500 req\/min/);
+    assert.doesNotMatch(res.answer, /100 req\/min/);
+    assert.equal(res.active_assertions.length, 1);
+    assert.equal(res.active_assertions[0]?.source, 'PR #412');
+    assert.equal(res.superseded_assertions.length, 1);
+    assert.equal(res.superseded_assertions[0]?.status, 'superseded');
+    assert.equal(res.proof_envelope.verified, true);
+    assert.equal(res.proof_envelope.algorithm, 'sha256-merkle-chain');
+    assert.equal(res.proof_envelope.superseded_chain.length, 1);
+});
+
+test('CondensateClient defaults to embedded mode with zero constructor args when CONDENSATE_URL unset', () => {
+    const prevUrl = process.env.CONDENSATE_URL;
+    const prevDb = process.env.CONDENSATE_DB_PATH;
+    delete process.env.CONDENSATE_URL;
+    process.env.CONDENSATE_DB_PATH = ':memory:';
+    try {
+        const client = new CondensateClient();
+        assert.equal(client.embedded, true);
+    } finally {
+        if (prevUrl !== undefined) process.env.CONDENSATE_URL = prevUrl;
+        if (prevDb !== undefined) process.env.CONDENSATE_DB_PATH = prevDb;
+        else delete process.env.CONDENSATE_DB_PATH;
+    }
 });

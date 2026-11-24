@@ -1,6 +1,19 @@
 import axios, { AxiosInstance } from 'axios';
+import {
+    DEFAULT_PROJECT_ID,
+    EmbeddedCondensateStore,
+    type EmbeddedAssertion,
+    type ProofEnvelope,
+    type RetrieveResult,
+} from './embedded';
 
 export { CondensateOrchestrationHooks } from './lifecycle';
+export {
+    EmbeddedCondensateStore,
+    type EmbeddedAssertion,
+    type ProofEnvelope,
+    type RetrieveResult,
+};
 
 /**
  * Episodic Item Schema (V2)
@@ -26,16 +39,83 @@ export interface Assertion {
     formatted_statement?: string; // For display convenience
 }
 
-export class CondensatesClient {
-    private client: AxiosInstance;
+export interface CondensateClientOptions {
+    baseURL?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    timeout?: number;
+    embedded?: boolean;
+    dbPath?: string;
+}
 
-    constructor(baseURL: string, apiKey?: string) {
+export interface StoreMemoryOptions {
+    content: string;
+    type?: 'episodic' | 'semantic' | 'note' | 'event';
+    source?: string;
+    project_id?: string;
+    metadata?: Record<string, any>;
+}
+
+export interface AssertFactOptions {
+    subject: string;
+    predicate: string;
+    object: string;
+    source?: string;
+    confidence?: number;
+    project_id?: string;
+}
+
+export interface RetrieveOptions {
+    project_id?: string;
+    skip_llm?: boolean;
+    limit?: number;
+}
+
+export class CondensateClient {
+    private client: AxiosInstance | null = null;
+    private embeddedStore: EmbeddedCondensateStore | null = null;
+    public readonly embedded: boolean;
+
+    constructor(baseURLOrOptions?: string | CondensateClientOptions, apiKey?: string) {
+        let resolvedUrl: string | undefined;
+        let resolvedKey: string | undefined;
+        let timeout: number | undefined;
+        let embeddedOpt: boolean | undefined;
+        let dbPath: string | undefined;
+
+        if (typeof baseURLOrOptions === 'object' && baseURLOrOptions !== null) {
+            resolvedUrl = baseURLOrOptions.baseURL ?? baseURLOrOptions.baseUrl;
+            resolvedKey = baseURLOrOptions.apiKey;
+            timeout = baseURLOrOptions.timeout;
+            embeddedOpt = baseURLOrOptions.embedded;
+            dbPath = baseURLOrOptions.dbPath;
+        } else {
+            resolvedUrl = baseURLOrOptions;
+            resolvedKey = apiKey;
+        }
+
+        const envUrl = process.env.CONDENSATE_URL;
+        const useEmbedded =
+            embeddedOpt === true ||
+            dbPath !== undefined ||
+            (embeddedOpt !== false && resolvedUrl === undefined && !envUrl);
+
+        this.embedded = useEmbedded;
+
+        if (useEmbedded) {
+            this.embeddedStore = new EmbeddedCondensateStore(dbPath);
+            return;
+        }
+
+        const baseURL = resolvedUrl ?? envUrl ?? 'http://localhost:8000';
+        const effectiveKey = resolvedKey ?? process.env.CONDENSATE_API_KEY;
         this.client = axios.create({
             baseURL,
+            ...(timeout !== undefined ? { timeout } : {}),
             headers: {
                 'Content-Type': 'application/json',
-                ...(apiKey && { 'Authorization': `Bearer ${apiKey}` })
-            }
+                ...(effectiveKey && { 'Authorization': `Bearer ${effectiveKey}` }),
+            },
         });
     }
 
@@ -44,14 +124,83 @@ export class CondensatesClient {
      * @param item The raw item data.
      */
     async addItem(item: EpisodicItem): Promise<{ id: string }> {
+        if (this.embeddedStore) {
+            const res = this.embeddedStore.addEpisodicItem({
+                text: item.text,
+                source: item.source || 'api',
+                project_id: item.project_id || DEFAULT_PROJECT_ID,
+                metadata: item.metadata || {},
+                occurred_at: item.occurred_at,
+            });
+            return { id: res.id };
+        }
+
         const payload = {
-            project_id: item.project_id || '00000000-0000-0000-0000-000000000000',
+            project_id: item.project_id || DEFAULT_PROJECT_ID,
             source: item.source || 'api',
             text: item.text,
             metadata: item.metadata || {},
-            occurred_at: item.occurred_at
+            occurred_at: item.occurred_at,
         };
-        const response = await this.client.post('/api/v1/episodic', payload);
+        const response = await this.client!.post('/api/v1/episodic', payload);
+        return response.data;
+    }
+
+    async storeMemory(options: StoreMemoryOptions): Promise<{ id: string; provenance_hash?: string }> {
+        const mergedMeta = { type: options.type ?? 'episodic', ...(options.metadata ?? {}) };
+        if (this.embeddedStore) {
+            const res = this.embeddedStore.addEpisodicItem({
+                text: options.content,
+                source: options.source || (options.metadata?.source as string) || 'sdk',
+                project_id: options.project_id,
+                metadata: mergedMeta,
+            });
+            return { id: res.id, provenance_hash: res.provenance_hash };
+        }
+        return this.addItem({
+            text: options.content,
+            source: options.source || (options.metadata?.source as string) || 'sdk',
+            project_id: options.project_id,
+            metadata: mergedMeta,
+        });
+    }
+
+    async assertFact(options: AssertFactOptions): Promise<EmbeddedAssertion | { id: string }> {
+        if (this.embeddedStore) {
+            return this.embeddedStore.assertFact({
+                subject: options.subject,
+                predicate: options.predicate,
+                object: options.object,
+                source: options.source || 'sdk',
+                confidence: options.confidence ?? 1.0,
+                project_id: options.project_id,
+            });
+        }
+        return this.storeMemory({
+            content: `${options.subject} ${options.predicate} ${options.object}`,
+            type: 'semantic',
+            source: options.source || 'sdk',
+            project_id: options.project_id,
+            metadata: {
+                event_type: 'record_assertion',
+                subject_text: options.subject,
+                predicate: options.predicate,
+                object_text: options.object,
+                confidence: options.confidence ?? 1.0,
+            },
+        });
+    }
+
+    async retrieve(query: string, options?: RetrieveOptions): Promise<RetrieveResult | Record<string, any>> {
+        if (this.embeddedStore) {
+            return this.embeddedStore.retrieve(query, options?.project_id, options?.limit ?? 10);
+        }
+        const payload: Record<string, unknown> = {
+            query,
+            ...(options?.project_id !== undefined ? { project_id: options.project_id } : {}),
+            ...(options?.skip_llm !== undefined ? { skip_llm: options.skip_llm } : {}),
+        };
+        const response = await this.client!.post('/api/v1/memory/retrieve', payload);
         return response.data;
     }
 
@@ -63,18 +212,18 @@ export class CondensatesClient {
         taskId: string,
         agentId: string,
         text: string,
-        metadata?: Record<string, any>
+        metadata?: Record<string, any>,
     ): Promise<{ id: string }> {
         const fullMetadata = {
             event_type: eventType,
             task_id: taskId,
             agent_id: agentId,
-            ...(metadata || {})
+            ...(metadata || {}),
         };
         return this.addItem({
             text,
             source: 'orchestrator',
-            metadata: fullMetadata
+            metadata: fullMetadata,
         });
     }
 
@@ -84,29 +233,44 @@ export class CondensatesClient {
      * @param limit Max results.
      */
     async queryAssertions(query?: string, limit: number = 20): Promise<Assertion[]> {
-        // Currently admin.py exposes GET /learnings (returns all) or POST /vectors (search)
-        // For semantic search we might use a different endpoint in future, but for now:
-        const response = await this.client.get('/api/admin/learnings');
+        if (this.embeddedStore) {
+            const rows = query
+                ? this.embeddedStore.retrieve(query, undefined, limit).active_assertions
+                : this.embeddedStore.listActiveAssertions(undefined, limit);
+            return rows.map((r) => ({
+                id: r.id,
+                project_id: r.project_id,
+                subject_text: r.subject,
+                predicate: r.predicate,
+                object_text: r.object,
+                formatted_statement: r.statement,
+                confidence: r.confidence,
+                status: r.status,
+            }));
+        }
 
-        // Transform response to match Assertion interface if needed
-        // The API returns: { id, statement, confidence, status... }
+        const response = await this.client!.get('/api/admin/learnings');
+
         return response.data.map((r: any) => ({
             id: r.id,
             project_id: r.project_id,
-            predicate: 'unknown', // API view might just return 'statement' string
+            predicate: 'unknown',
             formatted_statement: r.statement,
             confidence: r.confidence,
-            status: r.status
+            status: r.status,
         }));
     }
 }
+
+export const CondensatesClient = CondensateClient;
+export type CondensatesClient = CondensateClient;
 
 /**
  * Helper to construct valid EpisodicItems
  */
 export class ItemBuilder {
     private item: Partial<EpisodicItem> = {
-        metadata: {}
+        metadata: {},
     };
 
     constructor(projectId: string) {
@@ -133,7 +297,7 @@ export class ItemBuilder {
 
     build(): EpisodicItem {
         if (!this.item.project_id || !this.item.text) {
-            throw new Error("Missing required fields: project_id, text");
+            throw new Error('Missing required fields: project_id, text');
         }
         return this.item as EpisodicItem;
     }

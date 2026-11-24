@@ -1,57 +1,108 @@
-# Condensate: Agent Memory System
+# Condensate: Causal Memory Engine for AI Agents
 
-[![License: BSL 1.1](https://img.shields.io/badge/License-BSL_1.1-red.svg)](LICENSE)
-[![Commercial: Request License](https://img.shields.io/badge/Commercial-Requires_License-orange.svg)](mailto:support@condensate.io)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/condensate)](https://pypi.org/project/condensate/)
+[![npm SDK](https://img.shields.io/npm/v/@condensate-io/sdk)](https://www.npmjs.com/package/@condensate-io/sdk)
+[![npm MCP](https://img.shields.io/npm/v/@condensate-io/core)](https://www.npmjs.com/package/@condensate-io/core)
 
-> **Standardizing the "Brain" of AI Agents.**
+> **Standard vector memory (RAG) fails when facts change:** top-k similarity retrieves outdated facts alongside current ones, poisoning agent context. Condensate is an **Apache 2.0** causal memory engine with deterministic contradiction resolution and cryptographic provenance—built for **autonomous coding agents**, **financial/compliance workflows**, and **multi-agent pipelines** where stale memory causes real damage.
 
-Condensate is an open-source Memory Condensation OS that gives AI agents structured, deterministic, and verifiable long-term memory. It replaces the "bag of text" RAG approach with a rigorous ontology of **Events**, **Learnings**, and **Policies**, enforcing **Traffic Control** (No-LLM paths) and **Cognitive Provenance** (Proof Envelopes).
+---
 
-## Installation
+## 10-Line Quickstart (Zero External Dependencies)
 
-**Python**
-```bash
-pip install condensate
+Test contradiction resolution and SHA-256 provenance locally in under 2 minutes—**no Docker, Postgres, or Qdrant required**.
+
+### Python (`pip install condensate`)
+```python
+from condensate import CondensateClient
+
+client = CondensateClient()  # Zero-config embedded SQLite (~/.condensate/memory.db)
+client.store_memory("API rate limit is 100 req/min", source="spec-v1.md")
+client.store_memory("API rate limit increased to 500 req/min", source="PR #412")
+
+res = client.retrieve("What is the API rate limit?")
+print(res["answer"])                      # "API rate limit is 500 req/min"
+print(res["superseded_assertions"][0])    # Invalidated "100 req/min" assertion
+print(res["proof_envelope"]["verified"])  # True (SHA-256 causal provenance chain)
 ```
 
-**TypeScript / Node.js**
-```bash
-npm install @condensate/sdk
+### TypeScript (`npm install @condensate-io/sdk`)
+```typescript
+import { CondensateClient } from "@condensate-io/sdk";
+
+const client = new CondensateClient(); // Zero-config embedded local store
+await client.storeMemory({ content: "API rate limit is 100 req/min", source: "spec-v1.md" });
+await client.storeMemory({ content: "API rate limit increased to 500 req/min", source: "PR #412" });
+
+const res = await client.retrieve("What is the API rate limit?");
+console.log(res.answer);                  // "API rate limit is 500 req/min"
+console.log(res.superseded_assertions);   // Invalidated "100 req/min" assertion
+console.log(res.proof_envelope.verified); // true (SHA-256 causal provenance chain)
 ```
 
-**Claude / Cursor / Windsurf (MCP)**
-```bash
-npx -y @condensate/core
+### Claude Code / Cursor / Windsurf (Zero-Config MCP)
+Drop this into your MCP config (`claude_desktop_config.json` or `.cursor/mcp.json`). It runs out of the box on an embedded local causal graph and scales seamlessly to self-hosted Postgres + Qdrant when `CONDENSATE_URL` is set:
+
+```json
+{
+  "mcpServers": {
+    "condensate": {
+      "command": "npx",
+      "args": ["-y", "@condensate-io/core"]
+    }
+  }
+}
 ```
 
-**Rust**
+---
+
+## Reproducible Contradiction & Provenance Benchmark
+
+Run the deterministic 50-case multi-domain benchmark (autonomous coding agents, infra/SRE failover, and financial/governance policy mutations over **untagged** chronological streams) with one command:
+
 ```bash
-cargo add condensate
+python -m benchmarks.runners.run_contradiction --compare
 ```
 
-**Go**
-```bash
-go get github.com/condensate/condensate-go-sdk
-```
+### ContradictionBench (50 untagged multi-domain state mutations)
 
-## Getting Started
+| Memory Backend | Active Truth Accuracy | Active Recall | Stale Fact Poisoning Rate | Provenance Verified | Avg Context Tokens |
+|---|---:|---:|---:|---:|---:|
+| **Condensate Causal Graph (Embedded)** | **100.0%** | **100.0%** | **0.0%** | **100.0%** | **10.2** |
+| **Top-K Vector RAG (TF-IDF Cosine)** | 0.0% | 100.0% | 100.0% | 0.0% | 37.7 |
+| **Full-Context Transcript** | 0.0% | 100.0% | 100.0% | 0.0% | 52.6 |
+
+*Why Top-K Vector RAG scores 0% Active Truth Accuracy:* both `"API rate limit is 100 req/min"` and `"API rate limit increased to 500 req/min"` share near-identical vector similarity to `"What is the current API rate limit?"`, so vector retrieval injects both into context and leaves the LLM guessing. Condensate resolves the supersession edge at write time and returns only the verified active truth plus its SHA-256 provenance chain.
+
+For full long-horizon LoCoMo-10 evaluation (10 conversations, 1,986 questions), see [`benchmarks/README.md`](benchmarks/README.md).
+
+---
+
+## Installation & All SDKs
+
+| SDK | Install | Package Docs |
+|---|---|---|
+| Python | `pip install condensate` | [sdks/python](sdks/python/README.md) |
+| TypeScript | `npm install @condensate-io/sdk` | [sdks/ts](sdks/ts/README.md) |
+| MCP Bridge | `npx -y @condensate-io/core` | [sdks/mcp-bridge](sdks/mcp-bridge/README.md) |
+| Rust | `cargo add condensate` | [sdks/rust](sdks/rust/README.md) |
+| Go | `go get github.com/condensate/condensate-go-sdk` | [sdks/go](sdks/go/README.md) |
+
+---
+
+## Production Self-Hosting (Postgres + Qdrant + Ollama)
+
+When moving from embedded local prototyping to multi-agent team / production workloads, launch the full Docker stack:
 
 ### Prerequisites
 - Docker & Docker Compose
 - Python 3.11+
 
-### 1. Clone and Configure
-
 ```bash
 git clone https://github.com/condensate-io/core
 cd core
 cp .env.example .env
-# Edit .env with your settings (see Configuration below)
-```
-
-### 2. Start the Stack
-
-```bash
 ./start.sh
 ```
 
@@ -61,36 +112,9 @@ This starts:
 - **Qdrant** (vector store) on `http://localhost:6333`
 - **Ollama** (local LLM) on `http://localhost:11434`
 
-### 3. Create an API Key
+Open [http://localhost:3010](http://localhost:3010) → **API Keys** → **Create Key**, then connect any SDK or MCP host with `CONDENSATE_URL=http://localhost:8000` and `CONDENSATE_API_KEY=sk-...`. (For lightweight local server testing without Docker Postgres, `src/db/session.py` also supports `DATABASE_URL=sqlite:///...` and `QDRANT_PATH=...` or `QDRANT_URL=:memory:`.)
 
-Open [http://localhost:3010](http://localhost:3010) → **API Keys** → **Create Key**. Copy the `sk-...` value.
-
-### 4. Connect an SDK
-
-```python
-from condensate import CondensateClient
-
-client = CondensateClient("http://localhost:8000", "sk-your-key")
-client.store_memory(content="User prefers dark mode.", type="episodic")
-result = client.retrieve("What are the user's preferences?")
-print(result["answer"])
-```
-
-## Configuration
-
-All environment variables, Docker Compose overrides, and runtime JSON config files (`llm_config.json`, `system_config.json`) are documented in **[docs/configuration.md](docs/configuration.md)**.
-
-Quick start: copy `.env.example` to `.env`, then adjust database, Qdrant, LLM, and security settings. The Admin Dashboard (Settings page) can further tune LLM profiles and review mode without editing files directly.
-
-## SDKs
-
-| SDK | Package | Docs |
-|---|---|---|
-| Python | [`condensate`](https://pypi.org/project/condensate/) | [sdks/python](sdks/python/README.md) |
-| TypeScript | [`@condensate/sdk`](https://www.npmjs.com/package/@condensate/sdk) | [sdks/ts](sdks/ts/README.md) |
-| MCP Bridge | [`@condensate/core`](https://www.npmjs.com/package/@condensate/core) | [sdks/mcp-bridge](sdks/mcp-bridge/README.md) |
-| Rust | [`condensate`](https://crates.io/crates/condensate) | [sdks/rust](sdks/rust/README.md) |
-| Go | [`condensate-go-sdk`](https://pkg.go.dev/github.com/condensate/condensate-go-sdk) | [sdks/go](sdks/go/README.md) |
+---
 
 ## Architecture
 
@@ -107,7 +131,7 @@ Raw Input (Chat / Docs / API)
    [Synapse Engine] ──── Multi-Signal Scoring → Cluster Detection
         │                → LLM High-Fidelity Consolidation
         ▼
-   [Knowledge Graph] ─── Entities, Assertions, Relations (Postgres)
+   [Knowledge Graph] ─── Entities, Assertions, Relations (Embedded SQLite / Postgres)
         │
         ▼
    [Memory Router]  ──── Vector search + Graph traversal + Hebbian updates
@@ -115,6 +139,22 @@ Raw Input (Chat / Docs / API)
         ▼
    [MCP / API]      ──── Agents, SDKs, Admin Dashboard
 ```
+
+All environment variables, Docker Compose overrides, and runtime JSON config files (`llm_config.json`, `system_config.json`) are documented in **[docs/configuration.md](docs/configuration.md)**.
+
+---
+
+## Running Tests
+
+```bash
+# Zero-dependency embedded SDK & contradiction benchmark tests
+pytest sdks/python/tests benchmarks/tests
+
+# Full Docker test suite (Python, TS, Go, MCP Bridge)
+./run_tests.sh
+```
+
+---
 
 ## Releasing
 
@@ -125,12 +165,7 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
-This triggers the GitHub Actions release workflow which:
-1. Builds Rust binaries for Linux, macOS (x64 + arm64), and Windows
-2. Publishes `condensate` to [PyPI](https://pypi.org/project/condensate/)
-3. Publishes `@condensate/sdk` and `@condensate/core` to [npm](https://www.npmjs.com/)
-4. Publishes `condensate` to [crates.io](https://crates.io/crates/condensate)
-5. Creates a GitHub Release with binary attachments
+This triggers the GitHub Actions release workflow which builds Rust binaries and publishes `condensate` (PyPI & crates.io), `@condensate-io/sdk` (npm), and `@condensate-io/core` (npm).
 
 ### Required GitHub Secrets
 
@@ -141,38 +176,36 @@ This triggers the GitHub Actions release workflow which:
 | `CARGO_REGISTRY_TOKEN` | crates.io API token |
 | `GITHUB_TOKEN` | Injected automatically by GitHub Actions |
 
-## Running Tests
-
-```bash
-./run_tests.sh
-```
+---
 
 ## Documentation Index
 
-### ⚙️ Operations
+### Operations
 - [Configuration](docs/configuration.md)
 
-### 🏛️ Governance & Standards
+### Governance & Standards
 - [Governance](GOVERNANCE.md)
 - [Contributing](CONTRIBUTING.md)
 - [Versioning](VERSIONING.md)
 - [Security](SECURITY.md)
 
-### 📜 Core Specifications
+### Core Specifications
 - [Memory Schema](spec/memory-schema.md)
 - [Cognitive Provenance](spec/cognitive-provenance.md)
 - [Capability Contract](spec/capability-contract.md)
 - [Replay Semantics](spec/replay-semantics.md)
 
-### 🏗️ Reference Architecture
+### Reference Architecture
 - [Agent Operating Model](reference-architecture/agent-operating-model.mermaid)
 - [Cognitive Provenance Flow](reference-architecture/cognitive-provenance-flow.mermaid)
 - [Threat Model](reference-architecture/threat-model.md)
 
-### 📝 RFCs
+### RFCs
 - [0001: Strict Memory Schema](rfcs/0001-memory-schema.md)
 - [0002: Proof Envelope](rfcs/0002-proof-envelope.md)
 - [0003: Taint Model](rfcs/0003-taint-model.md)
+
+---
 
 ## Ecosystem
 
@@ -183,22 +216,16 @@ Condensate works with any OpenAI-compatible LLM provider and any MCP-compatible 
 - **Agent Frameworks**: LangChain, LlamaIndex, AutoGen, CrewAI
 - **Agent Hosts**: Claude Desktop, Cursor, Windsurf, Codeium
 
-## License & Commercial Use
+---
 
-Condensate Core is licensed under the **Business Source License 1.1 (BSL 1.1)**. See [`LICENSE`](LICENSE) for complete terms.
+## License (Open-Core Split)
 
-### Non-Commercial & Evaluation Use
-You are free to use, modify, and inspect Condensate Core for personal projects, academic research, evaluation, testing, and non-commercial open-source contributions free of charge, subject to the **Mandatory Attribution Condition**.
+Condensate follows a clear **Open-Core** model so developers can ship core memory infrastructure in production with zero legal friction:
 
-### Mandatory Attribution Notice
-Any copy, fork, derivative work, or deployment of Condensate Core must retain and prominently display the following notice in user interfaces, documentation, and CLI/API banners:
+| Project | Role | License |
+|---|---|---|
+| **Condensate Core (`condensate-io/core`)** & all SDKs / MCP Server | Causal memory graph, contradiction resolution, SHA-256 provenance, MCP bridge | **[Apache 2.0](LICENSE)** |
+| **TurboQuant Qdrant (`condensate-io/qdrant`)** | Extreme quantization & SIMD FastScan vector retrieval | **Apache 2.0** |
+| **Verified Agentic Development (`condensate-io/verified-agentic-development`)** | Enterprise governance, two-person release gates, multi-client control plane | **BSL 1.1** ([support@condensate.io](mailto:support@condensate.io)) |
 
-> **Powered by Condensate Core (Agent Memory System)**  
-> Copyright (c) 2024–2026 Condensate Systems Pty Ltd
-
-### Commercial Licensing
-**Any use of Condensate Core for commercial purposes** (including but not limited to: internal production engineering pipelines within a business/enterprise, commercial SaaS hosting, fee-charging services, or embedding into proprietary commercial platforms) **is strictly prohibited without a separate Commercial License.**
-
-To acquire a commercial license or discuss enterprise deployments:
-- 📧 **Email:** [support@condensate.io](mailto:support@condensate.io)
-- 🌐 **Website:** [condensate.io](https://condensate.io)
+Condensate Core is licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE) for full terms.

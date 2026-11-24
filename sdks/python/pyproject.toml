@@ -19,9 +19,10 @@ readme = "README.md"
 authors = [
   { name = "Condensate Project", email = "hello@condensate.io" },
 ]
-license = { text = "BSL-1.1" }
+license = { text = "Apache-2.0" }
 classifiers = [
     "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
 ]
 dependencies = [

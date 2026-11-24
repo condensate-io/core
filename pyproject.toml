@@ -2,6 +2,7 @@
 name = "condensate-core"
 version = "0.0.0"
 description = "Condensate Memory System — core API and engine"
+license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]

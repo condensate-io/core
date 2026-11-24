@@ -1,5 +1,13 @@
 from .client import CondensateClient
-from .types import EpisodicItem, RetrieveRequest, RetrieveResponse
+from .embedded import EmbeddedCondensateStore
 from .lifecycle import CondensateOrchestrationHooks
+from .types import EpisodicItem, RetrieveRequest, RetrieveResponse
 
-__all__ = ["CondensateClient", "EpisodicItem", "RetrieveRequest", "RetrieveResponse", "CondensateOrchestrationHooks"]
+__all__ = [
+    "CondensateClient",
+    "EmbeddedCondensateStore",
+    "EpisodicItem",
+    "RetrieveRequest",
+    "RetrieveResponse",
+    "CondensateOrchestrationHooks",
+]
