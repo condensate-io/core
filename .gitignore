@@ -64,7 +64,10 @@ benchmarks/**
 !benchmarks/results/
 !benchmarks/results/.gitignore
 !benchmarks/results/locomo10_comparative_report.html
+benchmarks/**/__pycache__/
+benchmarks/**/*.pyc
 CUDA_DRIVER_*
+debug_ner.py
 yc_session_export_nc.md
 
 # Docker
