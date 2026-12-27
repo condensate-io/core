@@ -2,11 +2,13 @@ import uuid
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from qdrant_client import QdrantClient
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from src.agents.ingress import IngressAgent
+from src.config import settings
 from src.db.models import (
     ApiKey,
     Assertion,
@@ -21,12 +23,14 @@ from src.db.schemas import (
     EpisodicBulkCreate,
     EpisodicItemCreate,
     GraphCreate,
+    StructuredFactCreate,
     OntologyCreate,
     ProjectCreate,
     ProjectResponse,
     RelationCreate,
 )
 from src.db.session import QDRANT_API_KEY, QDRANT_URL, get_db, get_qdrant
+from src.engine.condense_queue import coalescer
 from src.server.admin import get_api_key
 from src.server.security import hash_key
 
@@ -168,8 +172,7 @@ async def create_episodic_item(
     ingress = IngressAgent(db, qdrant)
     new_item = ingress.process_memory(data)
 
-    # Schedule condensation in background
-    background_tasks.add_task(_condense_project_background, api_key.project_id)
+    background_tasks.add_task(coalescer.enqueue, api_key.project_id)
 
     return {"id": str(new_item.id), "status": "stored"}
 
@@ -266,22 +269,9 @@ def create_graph(data: GraphCreate, db: Session = Depends(get_db)):
 
 async def _condense_project_background(project_id: uuid.UUID) -> None:
     """
-    Own DB session after the HTTP request ends. Avoids using the request-scoped
-    Session in BackgroundTasks (undefined lifecycle vs pool checkout).
+    Flush uncondensed items for a project (explicit condense / admin path).
     """
-    from src.db.session import SessionLocal
-    from src.engine.condenser import Condenser
-
-    db = SessionLocal()
-    try:
-        stmt = select(EpisodicItem).where(EpisodicItem.project_id == project_id)
-        items = db.execute(stmt).scalars().all()
-        if not items:
-            return
-        condenser = Condenser(db)
-        await condenser.distill(project_id, items)
-    finally:
-        db.close()
+    coalescer.flush_now(project_id)
 
 
 @router.post("/projects/{project_id}/condense")
@@ -311,7 +301,10 @@ async def trigger_condensation(
 
     results = []
     for pid in project_ids:
-        stmt = select(EpisodicItem).where(EpisodicItem.project_id == pid)
+        stmt = select(EpisodicItem).where(
+            EpisodicItem.project_id == pid,
+            EpisodicItem.condensed_at.is_(None),
+        )
         items = db.execute(stmt).scalars().all()
 
         if not items:
@@ -319,17 +312,70 @@ async def trigger_condensation(
                 {
                     "project_id": str(pid),
                     "status": "skipped",
-                    "message": "No items to condense",
+                    "message": "No uncondensed items",
                 }
             )
             continue
 
         background_tasks.add_task(_condense_project_background, pid)
         results.append(
-            {"project_id": str(pid), "status": "started", "items_count": len(items)}
+            {
+                "project_id": str(pid),
+                "status": "started",
+                "items_count": len(items),
+            }
         )
 
     return {"status": "processed", "results": results}
+
+
+@router.post("/graph/assert_fact")
+def assert_fact(
+    data: StructuredFactCreate,
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(get_api_key),
+):
+    """Structured fact write (no NER/LLM condensation)."""
+    from src.engine.condenser import build_proof_envelope
+    from src.learn.supersession import apply_supersession
+
+    project_id = api_key.project_id
+    envelope = build_proof_envelope(
+        {
+            "subject": data.subject,
+            "predicate": data.predicate,
+            "object": data.object_text,
+        },
+        [],
+        method="assert_fact",
+    )
+    assertion = Assertion(
+        project_id=project_id,
+        subject_text=data.subject,
+        predicate=data.predicate,
+        object_text=data.object_text,
+        confidence=data.confidence,
+        status="active",
+        provenance=[envelope],
+    )
+    apply_supersession(db, assertion)
+    db.add(assertion)
+    db.commit()
+    db.refresh(assertion)
+
+    if settings.RDF_PROJECT_ON_CONDENSE:
+        try:
+            from src.rdf.store import get_rdf_store
+
+            get_rdf_store().rebuild_project(db, project_id)
+        except Exception:
+            pass
+
+    return {
+        "id": str(assertion.id),
+        "status": assertion.status,
+        "project_id": str(project_id),
+    }
 
 
 @router.post("/graph/entities")
@@ -563,6 +609,23 @@ def get_assertions(
 
 
 # --- Export API ---
+
+
+@router.get("/export/nq", response_class=PlainTextResponse)
+def export_nquads(
+    project_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(get_api_key),
+):
+    """N-Quads dump for one project (RDF projection)."""
+    if project_id != api_key.project_id:
+        raise HTTPException(status_code=403, detail="API key not scoped to this project")
+    from src.rdf.export import export_project_nquads
+
+    return PlainTextResponse(
+        export_project_nquads(db, project_id),
+        media_type="application/n-quads",
+    )
 
 
 @router.get("/export/jsonl")

@@ -1,3 +1,4 @@
+import os
 from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -40,6 +41,18 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = "http://localhost:11434/v1"
     LLM_API_KEY: str = "ollama"
     LLM_MAX_CONCURRENCY: int = 4
+
+    # Incremental condensation coalescing
+    CONDENSE_BATCH_SIZE: int = 40
+    CONDENSE_COALESCE_MS: int = 150
+
+    # RDF / in-process Oxigraph
+    RDF_STORE_PATH: str = os.path.join(
+        os.path.expanduser("~"), ".condensate", "rdf"
+    )
+    RDF_QUERY_BACKEND: str = "sql"
+    RDF_SQL_FALLBACK: bool = True
+    RDF_PROJECT_ON_CONDENSE: bool = True
 
     # Thresholds
     INSTRUCTION_BLOCK_THRESHOLD: float = 0.5

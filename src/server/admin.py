@@ -1206,6 +1206,18 @@ def reject_assertion(
         raise HTTPException(status_code=400, detail="Invalid assertion UUID")
 
 
+@router.post("/rdf/rebuild/{project_id}")
+def rebuild_project_rdf(
+    project_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _admin: str = Depends(verify_admin),
+):
+    from src.rdf.store import get_rdf_store
+
+    get_rdf_store().rebuild_project(db, project_id)
+    return {"status": "rebuilt", "project_id": str(project_id)}
+
+
 @router.post("/review/assertions/bulk-approve")
 def bulk_approve_assertions(data: Dict[str, Any], db: Session = Depends(get_db)):
     """Approve a list of assertions at once."""

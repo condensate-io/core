@@ -15,6 +15,8 @@ from src.server.mcp import mcp_router
 from src.server.observability import register_observability
 from src.server.review_api import router as review_router
 from src.server.router_api import router as memory_router
+from src.server.graph_store_api import router as graph_store_router
+from src.server.sparql_api import router as sparql_router
 from src.server.v1_api import router as v1_router
 
 
@@ -77,8 +79,18 @@ async def lifespan(app: FastAPI):
 
     asyncio.create_task(_warmup_ner())
 
+    from src.rdf.store import close_rdf_store, get_rdf_store
+
+    try:
+        get_rdf_store()
+    except Exception as e:
+        import logging
+
+        logging.getLogger("Main").warning("RDF store not opened: %s", e)
+
     yield
-    # Shutdown logic if needed
+
+    close_rdf_store()
 
 
 # Initialize App
@@ -95,6 +107,8 @@ app.include_router(
 )  # Mounting /v1 router under /api -> /api/v1
 app.include_router(ingest_router)
 app.include_router(review_router)
+app.include_router(sparql_router)
+app.include_router(graph_store_router)
 
 # Serve Frontend
 # Check if frontend build exists
@@ -119,4 +133,26 @@ if os.path.exists(FRONTEND_DIR):
 
 
 if __name__ == "__main__":
+    import sys
+    import uuid
+
+    if len(sys.argv) >= 2 and sys.argv[1] == "export-nq":
+        from src.db.session import SessionLocal
+        from src.rdf.export import export_project_nquads
+
+        if len(sys.argv) < 4:
+            print("Usage: python main.py export-nq <project-uuid> <output.nq>", file=sys.stderr)
+            sys.exit(2)
+        pid = uuid.UUID(sys.argv[2])
+        out_path = sys.argv[3]
+        db = SessionLocal()
+        try:
+            body = export_project_nquads(db, pid)
+        finally:
+            db.close()
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(body)
+        print(f"Wrote {out_path}")
+        sys.exit(0)
+
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
