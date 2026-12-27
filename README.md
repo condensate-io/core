@@ -204,6 +204,7 @@ This triggers the GitHub Actions release workflow which builds Rust binaries and
 - [0001: Strict Memory Schema](rfcs/0001-memory-schema.md)
 - [0002: Proof Envelope](rfcs/0002-proof-envelope.md)
 - [0003: Taint Model](rfcs/0003-taint-model.md)
+- [0004: RDF + SPARQL Graph Store and Incremental Ingest](rfcs/0004-rdf-sparql-incremental-ingest.md)
 
 ---
 
