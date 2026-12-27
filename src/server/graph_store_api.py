@@ -7,9 +7,11 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
+from sqlalchemy.orm import Session
 
 from src.db.models import ApiKey
-from src.rdf.sparql_scope import assert_query_scoped_to_project
+from src.db.session import get_db
+from src.rdf.reconcile import reconcile_project_from_store
 from src.rdf.store import get_rdf_store
 from src.rdf.vocab import parse_graph_iri
 from src.server.admin import get_api_key, verify_admin
@@ -43,13 +45,16 @@ def get_graph(
 async def put_graph(
     request: Request,
     graph: str = Query(...),
+    db: Session = Depends(get_db),
     _admin: str = Depends(verify_admin),
 ):
     body = (await request.body()).decode("utf-8")
     store = get_rdf_store()
     try:
-        store.clear_project_graphs(parse_graph_iri(graph)[0])
+        project_id, _kind = parse_graph_iri(graph)
+        store.clear_graph(graph)
         store.load_nquads(body)
+        reconcile_project_from_store(db, project_id)
         return PlainTextResponse("OK")
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -59,12 +64,15 @@ async def put_graph(
 async def post_graph(
     request: Request,
     graph: str = Query(...),
+    db: Session = Depends(get_db),
     _admin: str = Depends(verify_admin),
 ):
     body = (await request.body()).decode("utf-8")
     store = get_rdf_store()
     try:
+        project_id, _ = parse_graph_iri(graph)
         store.load_nquads(body)
+        reconcile_project_from_store(db, project_id)
         return PlainTextResponse("OK")
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e)) from e

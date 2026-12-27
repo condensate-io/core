@@ -184,6 +184,7 @@ This triggers the GitHub Actions release workflow which builds Rust binaries and
 - [Configuration](docs/configuration.md)
 - [RDF + SPARQL implementation plan](rfcs/0004-implementation-plan.md)
 - [RDF + SPARQL implementation tracker](rfcs/0004-implementation-tracker.md)
+- [SPARQL examples for agents](rfcs/0004-sparql-examples.md)
 
 ### Governance & Standards
 - [Governance](GOVERNANCE.md)

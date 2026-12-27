@@ -45,12 +45,14 @@ class RdfStore:
             to_graph=None,
         )
 
+    def clear_graph(self, graph: str) -> None:
+        self._store.update(
+            f"DELETE WHERE {{ GRAPH <{graph}> {{ ?s ?p ?o }} }}".encode("utf-8")
+        )
+
     def clear_project_graphs(self, project_id: uuid.UUID) -> None:
         for kind in GraphKind:
-            g = graph_iri(project_id, kind)
-            self._store.update(
-                f"DELETE WHERE {{ GRAPH <{g}> {{ ?s ?p ?o }} }}".encode("utf-8")
-            )
+            self.clear_graph(graph_iri(project_id, kind))
 
     def rebuild_project(self, db: Session, project_id: uuid.UUID) -> None:
         self.clear_project_graphs(project_id)

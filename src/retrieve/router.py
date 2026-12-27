@@ -1713,40 +1713,15 @@ class MemoryRouter:
     ) -> Tuple[List[str], List[str], float]:
         import uuid as _uuid
 
-        from pyoxigraph import QueryResultsFormat
         from src.rdf.queries import light_entity_assertions_sparql
-        from src.rdf.sparql_guard import assert_read_only_sparql
-        from src.rdf.store import get_rdf_store
+        from src.rdf.retrieve_sparql import sparql_to_assertion_context
 
         if isinstance(project_id, list):
             raise ValueError("SPARQL light path requires a single project_id")
         pid = project_id if isinstance(project_id, _uuid.UUID) else _uuid.UUID(str(project_id))
         limit = int(os.getenv("RETRIEVE_LIGHT_GRAPH_LIMIT", "12"))
         sparql = light_entity_assertions_sparql(pid, keywords, limit)
-        assert_read_only_sparql(sparql)
-        raw = get_rdf_store().raw.query(sparql).serialize(format=QueryResultsFormat.JSON)
-        payload = json.loads(raw)
-        bindings = payload.get("results", {}).get("bindings", [])
-        context_parts: List[str] = []
-        sources: List[str] = []
-        max_conf = 0.0
-        for row in bindings:
-            subj = row.get("subjectText", {}).get("value", "")
-            pred = row.get("predicate", {}).get("value", "")
-            obj = row.get("objectText", {}).get("value", "")
-            conf_s = row.get("confidence", {}).get("value", "0")
-            try:
-                conf = float(conf_s)
-            except ValueError:
-                conf = 0.0
-            max_conf = max(max_conf, conf)
-            context_parts.append(
-                f"Assertion: {subj} {pred} {obj} (conf: {conf})"
-            )
-            sources.append(f"sparql:{subj}:{pred}")
-        if min_keyword_matches > 1 and context_parts:
-            pass
-        return context_parts, sources, max_conf
+        return sparql_to_assertion_context(sparql)
 
     def _light_entity_assertions(
         self, project_id: Any, keywords: List[str], *, min_keyword_matches: int = 1
@@ -1754,146 +1729,35 @@ class MemoryRouter:
         """Direct entity→assertion lookup without graph spreading (benchmark-safe)."""
         if not keywords:
             return [], [], 0.0
+        return self._light_entity_assertions_sparql(
+            project_id, keywords, min_keyword_matches=min_keyword_matches
+        )
 
-        from src.config import settings
+    def _graph_traversal_sparql(
+        self, project_id: Any, keywords: List[str], steps: int = 2, decay: float = 0.5
+    ) -> Tuple[List[str], List[str], float]:
+        import uuid as _uuid
 
-        if settings.RDF_QUERY_BACKEND.lower() == "sparql":
-            try:
-                return self._light_entity_assertions_sparql(
-                    project_id, keywords, min_keyword_matches=min_keyword_matches
-                )
-            except Exception as exc:
-                logger.warning("SPARQL light entity assertions failed: %s", exc)
-                if not settings.RDF_SQL_FALLBACK:
-                    raise
-
-        entity_conditions = []
-        for keyword in keywords:
-            lowered = keyword.lower()
-            entity_conditions.append(func.lower(Entity.canonical_name).contains(lowered))
-            entity_conditions.append(func.lower(Entity.canonical_name) == lowered)
+        from src.config import settings as _settings
+        from src.rdf.queries import graph_traversal_sparql
+        from src.rdf.retrieve_sparql import sparql_to_assertion_context
 
         if isinstance(project_id, list):
-            ent_stmt = select(Entity).where(
-                Entity.project_id.in_(project_id),
-                or_(*entity_conditions),
-            )
-        else:
-            ent_stmt = select(Entity).where(
-                Entity.project_id == project_id,
-                or_(*entity_conditions),
-            )
-        entities = self.db.execute(ent_stmt.limit(8)).scalars().all()
-        if not entities:
-            return [], [], 0.0
-
-        entity_ids = [e.id for e in entities]
-        if isinstance(project_id, list):
-            ass_stmt = select(Assertion).where(
-                Assertion.project_id.in_(project_id),
-                Assertion.status.in_(["approved", "active"]),
-                or_(
-                    Assertion.subject_entity_id.in_(entity_ids),
-                    Assertion.object_entity_id.in_(entity_ids),
-                ),
-            )
-        else:
-            ass_stmt = select(Assertion).where(
-                Assertion.project_id == project_id,
-                Assertion.status.in_(["approved", "active"]),
-                or_(
-                    Assertion.subject_entity_id.in_(entity_ids),
-                    Assertion.object_entity_id.in_(entity_ids),
-                ),
-            )
-
-        light_limit = int(os.getenv("RETRIEVE_LIGHT_GRAPH_LIMIT", "12"))
-        assertions = (
-            self.db.execute(
-                ass_stmt.order_by(Assertion.confidence.desc(), Assertion.strength.desc()).limit(
-                    light_limit
-                )
-            )
-            .scalars()
-            .all()
-        )
-        if not assertions:
-            return [], [], 0.0
-
-        assertions = self._filter_assertions_by_keywords(
-            assertions, keywords, min_matches=min_keyword_matches
-        )
-        if not assertions:
-            return [], [], 0.0
-
-        context_parts = [
-            f"Assertion: {a.subject_text} {a.predicate} {a.object_text} (conf: {a.confidence})"
-            for a in assertions
-        ]
-        sources = [str(a.id) for a in assertions]
-        max_conf = max(a.confidence for a in assertions)
-        return context_parts, sources, max_conf
+            raise ValueError("SPARQL traversal requires a single project_id")
+        pid = project_id if isinstance(project_id, uuid.UUID) else _uuid.UUID(str(project_id))
+        limit = int(os.getenv("RETRIEVE_LIGHT_GRAPH_LIMIT", "20"))
+        sparql = graph_traversal_sparql(pid, keywords, steps=steps, limit=limit)
+        return sparql_to_assertion_context(sparql)
 
     def _graph_traversal(self, project_id: Any, keywords: List[str], steps: int = 2, decay: float = 0.5):
         """
-        Research Strategy: Find entities -> Spreading Activation -> Get Assertions
+        Research Strategy: SPARQL graph traversal over projected entity/relation graphs.
         """
         if not keywords:
             return [], [], 0.0
-
-        entity_conditions = []
-        for keyword in keywords:
-            lowered = keyword.lower()
-            entity_conditions.append(func.lower(Entity.canonical_name).contains(lowered))
-            entity_conditions.append(func.lower(Entity.canonical_name) == lowered)
-
-        if isinstance(project_id, list):
-            ent_stmt = select(Entity).where(
-                Entity.project_id.in_(project_id),
-                or_(*entity_conditions),
-            )
-        else:
-            ent_stmt = select(Entity).where(
-                Entity.project_id == project_id,
-                or_(*entity_conditions),
-            )
-        entities = self.db.execute(ent_stmt).scalars().all()
-        
-        if not entities:
-            return [], [], 0.0
-
-        seed_ids = [e.id for e in entities]
-        
-        # 2. Spreading Activation
-        from src.engine.cognitive import CognitiveService
-        cog = CognitiveService(self.db)
-        activated_ids = cog.spreading_activation(seed_ids, steps=steps, decay_factor=decay)
-        
-        # 3. Retrieve Assertions for Activated Entities (only approved/active)
-        if isinstance(project_id, list):
-            ass_stmt = select(Assertion).where(
-                Assertion.project_id.in_(project_id),
-                Assertion.status.in_(['approved', 'active']),
-                (Assertion.subject_entity_id.in_(activated_ids)) | (Assertion.object_entity_id.in_(activated_ids))
-            )
-        else:
-            ass_stmt = select(Assertion).where(
-                Assertion.project_id == project_id,
-                Assertion.status.in_(['approved', 'active']),
-                (Assertion.subject_entity_id.in_(activated_ids)) | (Assertion.object_entity_id.in_(activated_ids))
-            )
-            
-        assertions = self.db.execute(
-            ass_stmt.limit(20) # Cap context
-            .order_by(Assertion.strength.desc()) # Prioritize strong memories (LTP)
-        ).scalars().all()
-        
-        context_parts = [f"Assertion: {a.subject_text} {a.predicate} {a.object_text} (conf: {a.confidence}, str: {a.strength})" for a in assertions]
-        sources = [str(a.id) for a in assertions]
-        
-        max_conf = max([a.confidence for a in assertions]) if assertions else 0.0
-        
-        return context_parts, sources, max_conf
+        return self._graph_traversal_sparql(
+            project_id, keywords, steps=steps, decay=decay
+        )
 
     async def _synthesize(
         self,

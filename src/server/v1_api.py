@@ -569,6 +569,13 @@ def get_assertions(
     limit: int = 100,
     db: Session = Depends(get_db),
 ):
+    if project_id and len(project_id) == 1:
+        from src.rdf.v1_assertions import list_assertions_via_sparql
+
+        return list_assertions_via_sparql(
+            project_id[0], subject=subject, limit=limit
+        )
+
     stmt = select(Assertion)
     if project_id:
         if isinstance(project_id, list):
