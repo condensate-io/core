@@ -21,6 +21,8 @@ Immutable log of raw events, conversations, and observations.
 - `occurred_at`: Datetime (When it happened)
 - `metadata`: JSONB (Arbitrary source details)
 - `qdrant_point_id`: String (Vector Store reference)
+- `condensed_at`: Datetime (nullable; set when condensation succeeded)
+- `condense_error`: Text (nullable; last condensation failure message)
 
 ### 1.3 Entity (Canonical Objects)
 Resolved entities (People, Organizations, Systems, Concepts).

@@ -16,7 +16,6 @@ from src.engine.job_history import log_job, get_job_log
 logger = logging.getLogger("Scheduler")
 scheduler = AsyncIOScheduler()
 
-from src.engine.condenser import Condenser
 from src.engine.cognitive import CognitiveService
 
 async def process_data_source(source_id):
@@ -48,10 +47,11 @@ async def process_data_source(source_id):
             source=source.source_type,
             metadata={"source_name": source.name, "source_id": str(source.id)}
         )
-        new_item = agent.process_memory(mem_data)
+        agent.process_memory(mem_data)
 
-        condenser = Condenser(db)
-        await condenser.distill(source.project_id, [new_item])
+        from src.engine.condense_queue import coalescer
+
+        coalescer.flush_now(source.project_id)
 
         source.last_run = datetime.utcnow()
         db.commit()

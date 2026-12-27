@@ -57,9 +57,10 @@ async def call_tool(
             # 1. Store only (Fast)
             new_item = agent.process_memory(item_data)
 
-            # 2. Schedule Condensation (Background)
+            from src.engine.condense_queue import coalescer
+
             background_tasks.add_task(
-                run_async_condensation, str(target_project_id), str(new_item.id)
+                coalescer.enqueue, uuid.UUID(str(target_project_id))
             )
 
             return {

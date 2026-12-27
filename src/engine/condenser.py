@@ -5,9 +5,9 @@ import logging
 import os
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from src.config import settings
@@ -18,7 +18,7 @@ from src.engine.edge_synthesizer import EdgeSynthesizer
 from src.engine.ner import get_ner_engine
 from src.engine.thread_shard import get_thread_shard
 from src.learn.canonicalize import EntityCanonicalizer
-from src.learn.supersession import apply_supersession
+from src.learn.supersession import SupersessionIndex, apply_supersession
 from src.llm.schemas import ExtractedEntity
 
 logger = logging.getLogger(__name__)
@@ -94,8 +94,11 @@ class Condenser:
         Main entry point. Takes raw episodic items and "condenses" them
         into Assertions and Policies.
         """
+        items = [i for i in items if i.condensed_at is None]
         if not items:
             return
+
+        item_ids = [i.id for i in items]
 
         # Check if condensation is paused
         system_config = load_json_config(
@@ -319,25 +322,49 @@ class Condenser:
 
             assertion_futures = []
 
+            duplicate_triples: Set[Tuple[Optional[str], Optional[str], Optional[str]]] = (
+                set()
+            )
+            fact_triples: List[Tuple[Optional[str], Optional[str], Optional[str]]] = []
+            for fact in extracted_facts:
+                if fact.get("type") != "fact":
+                    continue
+                triple = (
+                    fact.get("subject"),
+                    fact.get("predicate"),
+                    fact.get("object"),
+                )
+                fact_triples.append(triple)
+            if fact_triples:
+                rows = self.db.execute(
+                    select(
+                        Assertion.subject_text,
+                        Assertion.predicate,
+                        Assertion.object_text,
+                    ).where(
+                        Assertion.project_id == project_id,
+                        tuple_(
+                            Assertion.subject_text,
+                            Assertion.predicate,
+                            Assertion.object_text,
+                        ).in_(fact_triples),
+                    )
+                ).all()
+                duplicate_triples = {(r[0], r[1], r[2]) for r in rows}
+
+            supersession_index = SupersessionIndex(self.db, project_id, extracted_facts)
+
             for fact in extracted_facts:
                 # Robustly check for type to avoid KeyError: 'type'
                 f_type = fact.get("type")
                 if f_type == "fact":
-                    # Check duplication first (must be on main thread with DB session)
-                    existing = (
-                        self.db.execute(
-                            select(Assertion).where(
-                                Assertion.project_id == project_id,
-                                Assertion.subject_text == fact.get("subject"),
-                                Assertion.predicate == fact.get("predicate"),
-                                Assertion.object_text == fact.get("object"),
-                            )
-                        )
-                        .scalars()
-                        .first()
+                    triple = (
+                        fact.get("subject"),
+                        fact.get("predicate"),
+                        fact.get("object"),
                     )
-
-                    if not existing:
+                    if triple in duplicate_triples:
+                        continue
                         # Submit for heavy processing (Guardrails + Crypto + Resolution)
                         future = shard.submit(
                             self._prepare_assertion,
@@ -382,7 +409,9 @@ class Condenser:
                     if result_obj:
                         logger.debug("Assertion %s ready. Adding to DB.", i)
                         if isinstance(result_obj, Assertion):
-                            apply_supersession(self.db, result_obj)
+                            apply_supersession(
+                                self.db, result_obj, conflict_index=supersession_index
+                            )
                         self.db.add(result_obj)
                 except Exception as e:
                     logger.warning("Failed to prepare assertion/policy %s: %s", i, e)
@@ -390,10 +419,15 @@ class Condenser:
             for event_data in extracted_events:
                 self._persist_event(project_id, event_data, source_hashes)
 
+            condensed_at = datetime.utcnow()
+            for item in items:
+                item.condensed_at = condensed_at
+                item.condense_error = None
+
             logger.debug("Committing transaction...")
             self.db.commit()
 
-            # --- Synapse Engine Integration ---
+            # --- Synapse Engine Integration (no per-batch consolidation) ---
             try:
                 from src.synapses.config import synapse_config
 
@@ -401,7 +435,6 @@ class Condenser:
                     from src.synapses.engine import SynapseEngine
 
                     synapse_engine = SynapseEngine(self.db)
-                    # Collect IDs of newly created assertions
                     new_assertion_ids = [
                         res.id
                         for res in [f.result() for f in assertion_futures]
@@ -411,16 +444,9 @@ class Condenser:
                         logger.info(
                             f"[Condenser] Emitting synapses for {len(new_assertion_ids)} assertions..."
                         )
-                        # Pass IDs and temporal step for relationship analysis
                         synapse_engine.create_synapses_from_condensation(
                             project_id, new_assertion_ids, temporal_step=temporal_step
                         )
-
-                        # 2. Trigger consolidation cycle (Synthesize higher-order memories)
-                        from src.synapses.consolidation import MemoryConsolidator
-
-                        consolidator = MemoryConsolidator(self.db)
-                        await consolidator.run_consolidation_cycle(project_id)
             except Exception as se_exc:
                 logger.error(f"[Condenser] Synapse Engine failed: {se_exc}")
 
@@ -445,6 +471,15 @@ class Condenser:
                 error=str(e),
             )
             self.db.rollback()
+            err_msg = str(e)[:2000]
+            for iid in item_ids:
+                row = self.db.get(EpisodicItem, iid)
+                if row is not None:
+                    row.condense_error = err_msg
+            try:
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
             raise e
 
         logger.info("Distillation complete.")

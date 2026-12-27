@@ -75,7 +75,7 @@ def test_tenant_isolation_and_cascade():
         app.dependency_overrides[get_api_key] = lambda: ak1
 
         with patch("src.server.v1_api.IngressAgent") as mock_ingress_cls, \
-             patch("src.server.v1_api._condense_project_background") as mock_bg:
+             patch("src.server.v1_api.coalescer.enqueue"):
             mock_ingress = MagicMock()
             mock_item = MagicMock(spec=EpisodicItem)
             mock_item.id = uuid.uuid4()

@@ -27,6 +27,7 @@ from src.db.schemas import (
     RelationCreate,
 )
 from src.db.session import QDRANT_API_KEY, QDRANT_URL, get_db, get_qdrant
+from src.engine.condense_queue import coalescer
 from src.server.admin import get_api_key
 from src.server.security import hash_key
 
@@ -168,8 +169,7 @@ async def create_episodic_item(
     ingress = IngressAgent(db, qdrant)
     new_item = ingress.process_memory(data)
 
-    # Schedule condensation in background
-    background_tasks.add_task(_condense_project_background, api_key.project_id)
+    background_tasks.add_task(coalescer.enqueue, api_key.project_id)
 
     return {"id": str(new_item.id), "status": "stored"}
 
@@ -266,22 +266,9 @@ def create_graph(data: GraphCreate, db: Session = Depends(get_db)):
 
 async def _condense_project_background(project_id: uuid.UUID) -> None:
     """
-    Own DB session after the HTTP request ends. Avoids using the request-scoped
-    Session in BackgroundTasks (undefined lifecycle vs pool checkout).
+    Flush uncondensed items for a project (explicit condense / admin path).
     """
-    from src.db.session import SessionLocal
-    from src.engine.condenser import Condenser
-
-    db = SessionLocal()
-    try:
-        stmt = select(EpisodicItem).where(EpisodicItem.project_id == project_id)
-        items = db.execute(stmt).scalars().all()
-        if not items:
-            return
-        condenser = Condenser(db)
-        await condenser.distill(project_id, items)
-    finally:
-        db.close()
+    coalescer.flush_now(project_id)
 
 
 @router.post("/projects/{project_id}/condense")
@@ -311,7 +298,10 @@ async def trigger_condensation(
 
     results = []
     for pid in project_ids:
-        stmt = select(EpisodicItem).where(EpisodicItem.project_id == pid)
+        stmt = select(EpisodicItem).where(
+            EpisodicItem.project_id == pid,
+            EpisodicItem.condensed_at.is_(None),
+        )
         items = db.execute(stmt).scalars().all()
 
         if not items:
@@ -319,14 +309,18 @@ async def trigger_condensation(
                 {
                     "project_id": str(pid),
                     "status": "skipped",
-                    "message": "No items to condense",
+                    "message": "No uncondensed items",
                 }
             )
             continue
 
         background_tasks.add_task(_condense_project_background, pid)
         results.append(
-            {"project_id": str(pid), "status": "started", "items_count": len(items)}
+            {
+                "project_id": str(pid),
+                "status": "started",
+                "items_count": len(items),
+            }
         )
 
     return {"status": "processed", "results": results}

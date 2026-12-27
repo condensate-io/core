@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = "ollama"
     LLM_MAX_CONCURRENCY: int = 4
 
+    # Incremental condensation coalescing
+    CONDENSE_BATCH_SIZE: int = 40
+    CONDENSE_COALESCE_MS: int = 150
+
     # Thresholds
     INSTRUCTION_BLOCK_THRESHOLD: float = 0.5
     SAFETY_BLOCK_THRESHOLD: float = 0.7

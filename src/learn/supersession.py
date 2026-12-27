@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -62,23 +62,74 @@ def find_conflicting_assertions(
     return conflicts
 
 
+class SupersessionIndex:
+    """In-memory index of active assertions for a distill batch."""
+
+    def __init__(
+        self,
+        db: Session,
+        project_id: uuid.UUID,
+        extracted_facts: List[Dict[str, Any]],
+    ) -> None:
+        predicates = {
+            (fact.get("predicate") or "").strip().lower()
+            for fact in extracted_facts
+            if fact.get("type") == "fact" and fact.get("predicate")
+        }
+        self._rows: List[Assertion] = []
+        if predicates:
+            stmt = select(Assertion).where(
+                Assertion.project_id == project_id,
+                Assertion.status.in_(["approved", "active", "pending_review"]),
+                Assertion.predicate.in_(list(predicates)),
+            )
+            self._rows = list(db.execute(stmt).scalars().all())
+
+    def conflicts_for(self, assertion: Assertion) -> List[Assertion]:
+        subj_text_norm = (assertion.subject_text or "").strip().lower()
+        pred_norm = (assertion.predicate or "").strip().lower()
+        obj_text_norm = (assertion.object_text or "").strip().lower()
+        out: List[Assertion] = []
+        for row in self._rows:
+            if (row.predicate or "").strip().lower() != pred_norm:
+                continue
+            if assertion.subject_entity_id:
+                if row.subject_entity_id != assertion.subject_entity_id:
+                    continue
+            else:
+                if (row.subject_text or "").strip().lower() != subj_text_norm:
+                    continue
+            same_object = False
+            if assertion.object_entity_id and row.object_entity_id:
+                same_object = row.object_entity_id == assertion.object_entity_id
+            elif obj_text_norm and row.object_text:
+                same_object = row.object_text.strip().lower() == obj_text_norm
+            if not same_object:
+                out.append(row)
+        return out
+
+
 def apply_supersession(
     db: Session,
     new_assertion: Assertion,
     *,
     valid_from: Optional[datetime] = None,
+    conflict_index: Optional[SupersessionIndex] = None,
 ) -> None:
     """Mark prior conflicting assertions as superseded by the new one."""
     now = valid_from or _now()
-    conflicts = find_conflicting_assertions(
-        db,
-        new_assertion.project_id,
-        subject_entity_id=new_assertion.subject_entity_id,
-        subject_text=new_assertion.subject_text,
-        predicate=new_assertion.predicate,
-        object_text=new_assertion.object_text,
-        object_entity_id=new_assertion.object_entity_id,
-    )
+    if conflict_index is not None:
+        conflicts = conflict_index.conflicts_for(new_assertion)
+    else:
+        conflicts = find_conflicting_assertions(
+            db,
+            new_assertion.project_id,
+            subject_entity_id=new_assertion.subject_entity_id,
+            subject_text=new_assertion.subject_text,
+            predicate=new_assertion.predicate,
+            object_text=new_assertion.object_text,
+            object_entity_id=new_assertion.object_entity_id,
+        )
     for old in conflicts:
         if old.id == new_assertion.id:
             continue
