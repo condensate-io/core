@@ -450,6 +450,14 @@ class Condenser:
             except Exception as se_exc:
                 logger.error(f"[Condenser] Synapse Engine failed: {se_exc}")
 
+            if settings.RDF_PROJECT_ON_CONDENSE:
+                try:
+                    from src.rdf.store import get_rdf_store
+
+                    get_rdf_store().rebuild_project(self.db, project_id)
+                except Exception as rdf_exc:
+                    logger.error("[Condenser] RDF projection failed: %s", rdf_exc)
+
             finished_at = datetime.utcnow()
             duration = int((finished_at - started_at).total_seconds() * 1000)
             log_job(

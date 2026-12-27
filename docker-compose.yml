@@ -50,6 +50,7 @@ services:
       - .:/app
       - /app/frontend # Don't overwrite frontend dir with host mount if building inside
       - hf_cache:/root/.cache/huggingface
+      - rdf_data:/data/rdf
     env_file:
       - .env
     environment:
@@ -62,6 +63,7 @@ services:
       - LLM_ENABLED=true
       - REVIEW_MODE=auto
       - PYTHONPATH=/app
+      - RDF_STORE_PATH=/data/rdf
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=compute,utility
     depends_on:
@@ -96,6 +98,7 @@ services:
       - condensate_net
 
 volumes:
+  rdf_data:
   pgdata:
   qdrant_storage:
   ollama_data:

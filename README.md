@@ -196,6 +196,7 @@ This triggers the GitHub Actions release workflow which builds Rust binaries and
 - [Cognitive Provenance](spec/cognitive-provenance.md)
 - [Capability Contract](spec/capability-contract.md)
 - [Replay Semantics](spec/replay-semantics.md)
+- [RDF Vocabulary](spec/rdf-vocabulary.md)
 
 ### Reference Architecture
 - [Agent Operating Model](reference-architecture/agent-operating-model.mermaid)

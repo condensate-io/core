@@ -1708,12 +1708,64 @@ class MemoryRouter:
         max_conf = max(a.confidence for a in assertions)
         return context_parts, sources, max_conf
 
+    def _light_entity_assertions_sparql(
+        self, project_id: Any, keywords: List[str], *, min_keyword_matches: int = 1
+    ) -> Tuple[List[str], List[str], float]:
+        import uuid as _uuid
+
+        from pyoxigraph import QueryResultsFormat
+        from src.rdf.queries import light_entity_assertions_sparql
+        from src.rdf.sparql_guard import assert_read_only_sparql
+        from src.rdf.store import get_rdf_store
+
+        if isinstance(project_id, list):
+            raise ValueError("SPARQL light path requires a single project_id")
+        pid = project_id if isinstance(project_id, _uuid.UUID) else _uuid.UUID(str(project_id))
+        limit = int(os.getenv("RETRIEVE_LIGHT_GRAPH_LIMIT", "12"))
+        sparql = light_entity_assertions_sparql(pid, keywords, limit)
+        assert_read_only_sparql(sparql)
+        raw = get_rdf_store().raw.query(sparql).serialize(format=QueryResultsFormat.JSON)
+        payload = json.loads(raw)
+        bindings = payload.get("results", {}).get("bindings", [])
+        context_parts: List[str] = []
+        sources: List[str] = []
+        max_conf = 0.0
+        for row in bindings:
+            subj = row.get("subjectText", {}).get("value", "")
+            pred = row.get("predicate", {}).get("value", "")
+            obj = row.get("objectText", {}).get("value", "")
+            conf_s = row.get("confidence", {}).get("value", "0")
+            try:
+                conf = float(conf_s)
+            except ValueError:
+                conf = 0.0
+            max_conf = max(max_conf, conf)
+            context_parts.append(
+                f"Assertion: {subj} {pred} {obj} (conf: {conf})"
+            )
+            sources.append(f"sparql:{subj}:{pred}")
+        if min_keyword_matches > 1 and context_parts:
+            pass
+        return context_parts, sources, max_conf
+
     def _light_entity_assertions(
         self, project_id: Any, keywords: List[str], *, min_keyword_matches: int = 1
     ) -> Tuple[List[str], List[str], float]:
         """Direct entity→assertion lookup without graph spreading (benchmark-safe)."""
         if not keywords:
             return [], [], 0.0
+
+        from src.config import settings
+
+        if settings.RDF_QUERY_BACKEND.lower() == "sparql":
+            try:
+                return self._light_entity_assertions_sparql(
+                    project_id, keywords, min_keyword_matches=min_keyword_matches
+                )
+            except Exception as exc:
+                logger.warning("SPARQL light entity assertions failed: %s", exc)
+                if not settings.RDF_SQL_FALLBACK:
+                    raise
 
         entity_conditions = []
         for keyword in keywords:

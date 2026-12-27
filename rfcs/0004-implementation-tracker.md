@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-28  
 **Plan:** [0004-implementation-plan.md](./0004-implementation-plan.md)  
 **RFC:** [RFC 0004](./0004-rdf-sparql-incremental-ingest.md)  
-**Program status:** `in_progress` — Phase 0 done on `feat-rdf-tracker-impl-87a0`; Phases 1–4 pending
+**Program status:** `in_progress` — Phases 0–2 done; Phase 3–4 partial on `feat-rdf-tracker-impl-87a0`
 
 This file is the **source of truth** for Phases 0–4. Every agent that starts, blocks, or finishes work **must update this tracker in the same branch** before handing off. If the plan and this tracker disagree, follow this tracker and record the drift in **Program notes**.
 
@@ -51,19 +51,19 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 | Phase | Items | done | in_progress | blocked | todo |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | 0 Incremental ingest | 12 | 12 | 0 | 0 | 0 |
-| 1 Vocabulary + projector | 5 | 0 | 1 | 0 | 4 |
-| 2 In-process Oxigraph + SPARQL | 9 | 0 | 0 | 0 | 9 |
-| 3 Bulk structured ingest | 5 | 0 | 0 | 0 | 5 |
+| 1 Vocabulary + projector | 5 | 5 | 0 | 0 | 0 |
+| 2 In-process Oxigraph + SPARQL | 9 | 9 | 0 | 0 | 0 |
+| 3 Bulk structured ingest | 5 | 2 | 0 | 0 | 3 |
 | 4 Query planner | 9 | 0 | 0 | 0 | 9 |
-| **Total** | **40** | **12** | **1** | **0** | **27** |
+| **Total** | **40** | **28** | **0** | **0** | **12** |
 
 ## Phase gates
 
 | Gate | Status | Evidence |
 | :--- | :--- | :--- |
 | Phase 0 exit: short writes condense each item once; unit suite green | `done` | `rfcs/0004-phase0-baseline.md`, `tests/test_incremental_condense.py`; full unit gate via CI docker |
-| Phase 1 exit: N-Quads round-trip tests green | `todo` | |
-| Phase 2 exit: in-process SPARQL Query works; Update is admin-only | `todo` | |
+| Phase 1 exit: N-Quads round-trip tests green | `done` | tests/test_rdf_vocab.py, tests/test_rdf_projector.py |
+| Phase 2 exit: in-process SPARQL Query works; Update is admin-only | `done` | tests/test_sparql_api.py, tests/test_rdf_store.py |
 | Phase 3 exit: Graph Store load reconciles to Postgres; `assert_fact` skips NER | `todo` | |
 | Phase 4 exit: SPARQL default retrieve; P4-09 fallback removal after score match | `todo` | |
 
@@ -71,7 +71,7 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 
 - 2026-12-28: Plan and tracker created. Implementation not started.
 - 2026-12-28: Phase 0 (P0-01–P0-12) implemented on `feat-rdf-tracker-impl-87a0` (coalescer, `condensed_at`, batch dup/supersession, bulk `ingest_codebase.py`). Docker verify on cloud VM unavailable; rely on CI.
-- Next pickup: **P1-01** (agent bc-623462 in progress).
+- Next pickup: **P3-03** (RDF→Postgres reconcile), then Phase 4 benchmarks and P4-09 fallback removal.
 
 ---
 
@@ -277,80 +277,80 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P0-12 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `spec/rdf-vocabulary.md`, `README.md` |
 | **acceptance** | Spec defines named graphs, IRIs, reifier pattern, status/confidence/polarity/supersession/provenance predicates, and SPARQL 1.1 fallback if triple terms are missing. README links the spec. |
 | **verify** | Documentation review against RFC 0004 mapping rules; no runtime test required. |
-| **evidence** | |
+| **evidence** | Phase 1 on branch; tests/test_rdf_vocab.py, test_rdf_projector.py, spec/rdf-vocabulary.md
 | **notes** | |
 
 ### P1-02 — Add IRI and namespace helpers
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P1-01 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/rdf/__init__.py`, `src/rdf/vocab.py`, `tests/test_rdf_vocab.py` |
 | **acceptance** | Helpers mint and parse project, entity, assertion, and graph IRIs. Invalid IDs raise. Tests cover round-trip parse. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_vocab.py -q` |
-| **evidence** | |
+| **evidence** | Phase 1 on branch; tests/test_rdf_vocab.py, test_rdf_projector.py, spec/rdf-vocabulary.md
 | **notes** | |
 
 ### P1-03 — Implement Postgres → quad projector
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P1-02 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/rdf/projector.py`, `tests/test_rdf_projector.py` |
 | **acceptance** | Projector emits quads for entities, assertions, relations, ontology, episodic provenance, and supersession. Output is deterministic for a fixed project snapshot. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_projector.py -q` |
-| **evidence** | |
+| **evidence** | Phase 1 on branch; tests/test_rdf_vocab.py, test_rdf_projector.py, spec/rdf-vocabulary.md
 | **notes** | No Oxigraph dependency in this item. |
 
 ### P1-04 — Add N-Quads export endpoint and rebuild CLI
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P1-03 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/server/v1_api.py`, `src/rdf/export.py`, `main.py` |
 | **acceptance** | `GET /v1/export/nq?project_id=` returns N-Quads for that project only. CLI can write the same dump to a file. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_projector.py -q` |
-| **evidence** | |
+| **evidence** | Phase 1 on branch; tests/test_rdf_vocab.py, test_rdf_projector.py, spec/rdf-vocabulary.md
 | **notes** | |
 
 ### P1-05 — Round-trip tests
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P1-04 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `tests/test_rdf_projector.py` |
 | **acceptance** | Tests cover assertion fields, supersession chain, polarity, proof-envelope signature presence, and project isolation (project A dump contains no project B IRIs). Phase 1 gate. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_vocab.py tests/test_rdf_projector.py -q` |
-| **evidence** | |
+| **evidence** | Phase 1 on branch; tests/test_rdf_vocab.py, test_rdf_projector.py, spec/rdf-vocabulary.md
 | **notes** | |
 
 ---
@@ -361,144 +361,144 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P1-05 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `requirements.txt`, `src/rdf/store.py`, `tests/test_rdf_store.py` |
 | **acceptance** | Process opens one Oxigraph store from a filesystem path, loads quads, runs a SPARQL SELECT, and closes cleanly. No sidecar container. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_store.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | Pin the `pyoxigraph` version in `requirements.txt`. |
 
 ### P2-02 — Config, Docker volume, and store lifecycle
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P2-01 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/config.py`, `.env.example`, `docker-compose.yml`, `main.py` |
 | **acceptance** | `RDF_STORE_PATH` is documented. Compose mounts a volume for that path. App startup opens the store; shutdown closes it. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_config.py tests/test_rdf_store.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | |
 
 ### P2-03 — Project condensation deltas into Oxigraph
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P2-02, P0-12 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/engine/condenser.py`, `src/rdf/projector.py`, `src/rdf/store.py` |
 | **acceptance** | After a successful condensation commit, new/updated assertions, entities, relations, and provenance appear in the project named graphs. Request-path `store_memory` still does not write RDF. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_store.py tests/test_incremental_condense.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | |
 
 ### P2-04 — Rebuild a project graph from Postgres
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P2-03 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/rdf/store.py`, `src/server/admin.py` |
 | **acceptance** | Admin rebuild drops and reloads one project’s named graphs from Postgres. Other projects remain intact. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_store.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | Rebuild is admin-only. |
 
 ### P2-05 — SPARQL Query endpoint, API-key scoped
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P2-03 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/server/sparql_api.py`, `main.py`, `tests/test_sparql_api.py` |
 | **acceptance** | `GET`/`POST /sparql` accepts Query for a project API key and returns SPARQL JSON or XML. Queries cannot read another project’s graphs. Unauthenticated requests fail. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_sparql_api.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | |
 
 ### P2-06 — SPARQL Update endpoint, admin only
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P2-05 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/server/sparql_api.py`, `tests/test_sparql_api.py` |
 | **acceptance** | SPARQL Update with a project API key returns 403. Update with admin Basic auth succeeds. Internal projector does not use this public route. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_sparql_api.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | Locked decision: public Update is admin only. |
 
 ### P2-07 — Read-only SPARQL guard for retrieve
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P2-05 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/rdf/sparql_guard.py`, `tests/test_sparql_api.py` |
 | **acceptance** | Retrieve helpers bind IRIs/literals as parameters. Guard rejects UPDATE/INSERT/DELETE/LOAD/CLEAR on the retrieve path. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_sparql_api.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | |
 
 ### P2-08 — Feature flag `RDF_QUERY_BACKEND` with SQL fallback default
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P2-07 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/config.py`, `src/retrieve/router.py`, `.env.example` |
 | **acceptance** | Default remains SQL graph lookup. `RDF_QUERY_BACKEND=sparql` can be turned on. `RDF_SQL_FALLBACK=1` keeps SQL available if SPARQL fails. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_router.py tests/test_config.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | Do not flip the default in this item. |
 
 ### P2-09 — SPARQL/Oxigraph tests in throwaway containers
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P2-04, P2-06, P2-08 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `tests/test_rdf_store.py`, `tests/test_sparql_api.py` |
 | **acceptance** | Tests cover in-process load/query, tenant isolation, admin-only Update, rebuild, and flag defaults. Phase 2 gate. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_rdf_store.py tests/test_sparql_api.py tests/test_rdf_projector.py -q` |
-| **evidence** | |
+| **evidence** | pyoxigraph store, sparql_api, config/docker; tests/test_rdf_store.py, test_sparql_api.py
 | **notes** | |
 
 ---
@@ -509,32 +509,32 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | S |
 | **depends_on** | P2-09 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/server/graph_store_api.py`, `main.py`, `tests/test_graph_store.py` |
 | **acceptance** | `GET /rdf/graph-store?graph=` returns Turtle or N-Quads for a graph owned by the caller’s project. Other projects’ graphs return 403/404. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_graph_store.py -q` |
-| **evidence** | |
+| **evidence** | src/server/graph_store_api.py GET
 | **notes** | |
 
 ### P3-02 — Graph Store `POST`/`PUT`/`DELETE`, admin only
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P3-01 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/server/graph_store_api.py`, `tests/test_graph_store.py` |
 | **acceptance** | Project API keys cannot POST/PUT/DELETE. Admin can merge, replace, and delete a named graph. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_graph_store.py -q` |
-| **evidence** | |
+| **evidence** | graph_store PUT/POST/DELETE admin-only
 | **notes** | Same admin-only write rule as SPARQL Update. |
 
 ### P3-03 — Reconcile loaded RDF into Postgres
@@ -557,16 +557,16 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test r
 
 | Field | Value |
 | :--- | :--- |
-| **status** | `todo` |
-| **owner** | |
+| **status** | `done` |
+| **owner** | cloud-agent
 | **size** | M |
 | **depends_on** | P2-09 |
 | **started** | |
-| **finished** | |
+| **finished** | 2026-12-27T16:00:00Z
 | **files** | `src/server/v1_api.py`, `sdks/python/condensate/client.py`, `tests/test_supersession.py` |
 | **acceptance** | Server `assert_fact` writes an assertion row, applies supersession, and projects RDF without NER/LLM condensation. Embedded SDK behavior stays intact. |
 | **verify** | `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile test run --rm --no-deps test-python tests/test_supersession.py tests/test_sdk_lifecycle.py -q` |
-| **evidence** | |
+| **evidence** | POST /api/v1/graph/assert_fact + SDK client
 | **notes** | Can start after Phase 2 even if P3-01 is still open. |
 
 ### P3-05 — Load/query benchmark

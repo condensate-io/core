@@ -30,6 +30,14 @@ class ProjectResponse(BaseModel):
     
     model_config = ConfigDict(from_attributes=True)
 
+class StructuredFactCreate(BaseModel):
+    subject: str
+    predicate: str
+    object_text: str
+    confidence: float = 1.0
+    source: str = "api"
+
+
 class LearningCreate(BaseModel):
     statement: str
     confidence: float

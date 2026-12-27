@@ -127,20 +127,17 @@ class CondensateClient:
                 project_id=project_id,
             )
 
-        statement = f"{subject} {predicate} {object_text}"
-        return self.store_memory(
-            content=statement,
-            type="semantic",
-            source=source,
-            project_id=project_id,
-            metadata={
-                "event_type": "record_assertion",
-                "subject_text": subject,
-                "predicate": predicate,
-                "object_text": object_text,
-                "confidence": confidence,
-            },
-        )
+        payload = {
+            "subject": subject,
+            "predicate": predicate,
+            "object_text": object_text,
+            "confidence": confidence,
+            "source": source,
+        }
+        assert self.client is not None
+        resp = self.client.post("/api/v1/graph/assert_fact", json=payload)
+        resp.raise_for_status()
+        return resp.json()
 
     def add_lifecycle_event(
         self,

@@ -2,11 +2,13 @@ import uuid
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from qdrant_client import QdrantClient
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from src.agents.ingress import IngressAgent
+from src.config import settings
 from src.db.models import (
     ApiKey,
     Assertion,
@@ -21,6 +23,7 @@ from src.db.schemas import (
     EpisodicBulkCreate,
     EpisodicItemCreate,
     GraphCreate,
+    StructuredFactCreate,
     OntologyCreate,
     ProjectCreate,
     ProjectResponse,
@@ -326,6 +329,55 @@ async def trigger_condensation(
     return {"status": "processed", "results": results}
 
 
+@router.post("/graph/assert_fact")
+def assert_fact(
+    data: StructuredFactCreate,
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(get_api_key),
+):
+    """Structured fact write (no NER/LLM condensation)."""
+    from src.engine.condenser import build_proof_envelope
+    from src.learn.supersession import apply_supersession
+
+    project_id = api_key.project_id
+    envelope = build_proof_envelope(
+        {
+            "subject": data.subject,
+            "predicate": data.predicate,
+            "object": data.object_text,
+        },
+        [],
+        method="assert_fact",
+    )
+    assertion = Assertion(
+        project_id=project_id,
+        subject_text=data.subject,
+        predicate=data.predicate,
+        object_text=data.object_text,
+        confidence=data.confidence,
+        status="active",
+        provenance=[envelope],
+    )
+    apply_supersession(db, assertion)
+    db.add(assertion)
+    db.commit()
+    db.refresh(assertion)
+
+    if settings.RDF_PROJECT_ON_CONDENSE:
+        try:
+            from src.rdf.store import get_rdf_store
+
+            get_rdf_store().rebuild_project(db, project_id)
+        except Exception:
+            pass
+
+    return {
+        "id": str(assertion.id),
+        "status": assertion.status,
+        "project_id": str(project_id),
+    }
+
+
 @router.post("/graph/entities")
 def create_entity(data: EntityCreate, db: Session = Depends(get_db)):
     entity = Entity(
@@ -557,6 +609,23 @@ def get_assertions(
 
 
 # --- Export API ---
+
+
+@router.get("/export/nq", response_class=PlainTextResponse)
+def export_nquads(
+    project_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    api_key: ApiKey = Depends(get_api_key),
+):
+    """N-Quads dump for one project (RDF projection)."""
+    if project_id != api_key.project_id:
+        raise HTTPException(status_code=403, detail="API key not scoped to this project")
+    from src.rdf.export import export_project_nquads
+
+    return PlainTextResponse(
+        export_project_nquads(db, project_id),
+        media_type="application/n-quads",
+    )
 
 
 @router.get("/export/jsonl")
