@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **RFC ID** | 0004 |
 | **Title** | RDF + SPARQL Graph Store and Incremental Ingest |
-| **Status** | Draft |
+| **Status** | Accepted |
 | **Created** | 2026-12-28 |
 | **Authors** | Condensate Core |
 
@@ -186,7 +186,7 @@ Reasons:
 - Matches the existing zero-config / single-binary direction better than a JVM triplestore.
 - Bulk loader is the right tool for large N-Quads/Turtle dumps; published loads are hundreds of thousands of triples per second, versus per-row ORM inserts.
 - Named graphs and SPARQL Update cover incremental projection after each condensation batch.
-- Optional sidecar process for production; in-process or local file store for embedded mode.
+- In-process store for server and embedded mode (`RDF_STORE_PATH`). No sidecar. See [implementation plan](./0004-implementation-plan.md).
 
 Postgres stays authoritative. After each successful condensation commit, a projector writes the delta quads for new/updated assertions, entities, relations, and provenance. A rebuild job can dump a project from Postgres to RDF if the Oxigraph files are lost.
 
@@ -274,10 +274,11 @@ This phase does not require RDF. It is the fix for the reported ingest collapse.
 
 **Outcome:** graph reads for retrieve/MCP/`query_graph` can run as SPARQL.
 
-- Embed or sidecar Oxigraph; config `RDF_STORE_PATH` / `SPARQL_URL`.
+- In-process Oxigraph; config `RDF_STORE_PATH`.
 - `/sparql` endpoint with tenant graph scoping.
-- Router graph strategies call SPARQL behind a feature flag; keep SQL fallback until ContradictionBench and LoCoMo mini stay green.
-- Docker Compose service or in-process store.
+- Public SPARQL Update is admin-only.
+- Router graph strategies call SPARQL behind a feature flag; SQL graph fallback stays through Phase 4 and is removed only after ContradictionBench and LoCoMo mini match baseline.
+- Implementation work is tracked in [`0004-implementation-tracker.md`](./0004-implementation-tracker.md).
 
 ### Phase 3 — Bulk structured ingest
 
@@ -320,12 +321,14 @@ Exact throughput numbers belong in a Phase 0/3 benchmark, run in Docker like the
 | Embedded SDK vs server divergence | Same vocabulary; SQLite embedded path can project to a local Oxigraph file in a later phase |
 | Benchmark score movement | Feature-flag SPARQL retrieve until LoCoMo mini and ContradictionBench match current scores |
 
-## Open decisions
+## Decisions
 
-1. **Oxigraph in-process vs sidecar.** In-process is simpler for zero-config; sidecar matches current Qdrant topology.
-2. **How long to keep SQL graph fallback.** Recommend until SPARQL retrieve matches current benchmark scores.
-3. **Public SPARQL Update.** Default deny; Graph Store Protocol write limited to ingest roles.
-4. **Whether Phase 0 ships alone.** Strongly recommended: it is independently valuable and unblocks honest RDF ingest measurements.
+Locked 2026-12-28. Live work status is [`0004-implementation-tracker.md`](./0004-implementation-tracker.md).
+
+1. **Oxigraph placement:** in-process (`pyoxigraph`, `RDF_STORE_PATH`). No sidecar.
+2. **SQL graph fallback:** keep through Phase 4; remove only after SPARQL is the default and ContradictionBench plus LoCoMo mini still match the pre-SPARQL baseline.
+3. **Public SPARQL Update and Graph Store writes:** admin only. Project API keys may Query.
+4. **Phase 0 ships alone:** yes. Incremental ingest lands and is measured before RDF work.
 
 ## Recommendation
 
