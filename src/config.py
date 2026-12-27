@@ -50,8 +50,7 @@ class Settings(BaseSettings):
     RDF_STORE_PATH: str = os.path.join(
         os.path.expanduser("~"), ".condensate", "rdf"
     )
-    RDF_QUERY_BACKEND: str = "sql"
-    RDF_SQL_FALLBACK: bool = True
+    RDF_QUERY_BACKEND: str = "sparql"
     RDF_PROJECT_ON_CONDENSE: bool = True
 
     # Thresholds

@@ -3,6 +3,7 @@ from src.config import Settings
 
 def test_settings_default_precedence():
     settings = Settings()
+    assert settings.RDF_QUERY_BACKEND == "sparql"
     # Check default or environment-injected values
     assert settings.DATABASE_URL in (
         "postgresql://condensate:password@localhost:5432/condensate_db",

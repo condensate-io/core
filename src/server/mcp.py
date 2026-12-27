@@ -111,59 +111,12 @@ async def call_tool(
             raise HTTPException(status_code=400, detail="Invalid Source UUID")
 
     elif call.name == "query_graph":
-        from sqlalchemy import or_, select
-
-        from src.db.models import Assertion, Entity
+        from src.rdf.mcp_graph import query_graph_text
 
         project_id = api_key.project_id
         query = call.arguments.get("query", "")
         limit = call.arguments.get("limit", 50)
-
-        # Search Entities
-        entity_stmt = (
-            select(Entity)
-            .where(
-                Entity.project_id == project_id,
-                or_(
-                    Entity.canonical_name.ilike(f"%{query}%"),
-                    Entity.type.ilike(f"%{query}%"),
-                ),
-            )
-            .limit(limit)
-        )
-        entities = db.execute(entity_stmt).scalars().all()
-
-        # Search Assertions
-        assertion_stmt = (
-            select(Assertion)
-            .where(
-                Assertion.project_id == project_id,
-                or_(
-                    Assertion.subject_text.ilike(f"%{query}%"),
-                    Assertion.predicate.ilike(f"%{query}%"),
-                    Assertion.object_text.ilike(f"%{query}%"),
-                ),
-            )
-            .limit(limit)
-        )
-        assertions = db.execute(assertion_stmt).scalars().all()
-
-        result_text = f"Causal Graph Query Results for '{query}':\n\n"
-
-        result_text += "--- Entities discovered ---\n"
-        if not entities:
-            result_text += "No matching entities found.\n"
-        for e in entities:
-            result_text += (
-                f"- [{e.type}] {e.canonical_name} (Confidence: {e.confidence})\n"
-            )
-
-        result_text += "\n--- Assertions discovered ---\n"
-        if not assertions:
-            result_text += "No matching assertions found.\n"
-        for a in assertions:
-            result_text += f"- {a.subject_text} -> {a.predicate} -> {a.object_text} (Status: {a.status}, Confidence: {a.confidence})\n"
-
+        result_text = query_graph_text(db, project_id, query, limit)
         return {"content": [{"type": "text", "text": result_text}]}
 
     elif call.name == "get_context_analytics":

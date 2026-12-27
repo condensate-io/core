@@ -1214,7 +1214,10 @@ def rebuild_project_rdf(
 ):
     from src.rdf.store import get_rdf_store
 
+    from src.engine.rdf_generation import bump_generation
+
     get_rdf_store().rebuild_project(db, project_id)
+    bump_generation(project_id)
     return {"status": "rebuilt", "project_id": str(project_id)}
 
 

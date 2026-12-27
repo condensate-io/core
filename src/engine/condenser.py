@@ -454,7 +454,10 @@ class Condenser:
                 try:
                     from src.rdf.store import get_rdf_store
 
+                    from src.engine.rdf_generation import bump_generation
+
                     get_rdf_store().rebuild_project(self.db, project_id)
+                    bump_generation(project_id)
                 except Exception as rdf_exc:
                     logger.error("[Condenser] RDF projection failed: %s", rdf_exc)
 
