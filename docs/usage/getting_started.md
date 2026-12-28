@@ -10,7 +10,7 @@ Welcome to Condensate, the "Memory Condensate OS" for AI agents. This guide will
 
 Clone the repository and start the stack:
 ```bash
-git clone https://github.com/condenstate-io/core
+git clone https://github.com/condensate-io/core
 cd core
 docker-compose up -d
 ```
@@ -116,9 +116,9 @@ condensate = "0.1"
 ### Via Node/TypeScript SDK
 
 ```typescript
-import { CondensatesClient } from '@condensate/sdk';
+import { CondensateClient } from '@condensate-io/sdk';
 
-const client = new CondensatesClient(
+const client = new CondensateClient(
     'http://localhost:8000',
     '<YOUR_API_KEY>'
 );
@@ -132,7 +132,7 @@ const item = await client.addItem({
 console.log(`Ingested: ${item.id}`);
 ```
 
-**Installation:** `npm install @condensate/sdk`
+**Installation:** `npm install @condensate-io/sdk`
 
 ---
 
@@ -141,7 +141,7 @@ console.log(`Ingested: ${item.id}`);
 If you're using an MCP-compatible AI client (e.g., Claude Desktop), install the bridge:
 
 ```bash
-npm install -g @condensate/core
+npm install -g @condensate-io/core
 ```
 
 Then configure your MCP client to use `condensate-mcp` as a server. The AI will automatically have access to `store_memory` and `trigger_data_source` tools.

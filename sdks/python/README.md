@@ -155,11 +155,11 @@ Every event emitted by `CondensateOrchestrationHooks` is sent to the `/api/v1/ep
 The package ships a `condensate` CLI:
 
 ```bash
-# Store a memory from stdin
-echo "Deploy to prod on Friday" | condensate store --type episodic
+# Ingest a memory
+condensate ingest "Deploy to prod on Friday"
 
-# Retrieve
-condensate retrieve "When are we deploying?"
+# Recall
+condensate recall "When are we deploying?"
 ```
 
 Set `CONDENSATE_URL` and `CONDENSATE_API_KEY` in your shell before using the CLI.

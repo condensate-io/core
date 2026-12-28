@@ -253,4 +253,4 @@ These are not part of the projection, so an export is not a full database backup
 ## 13. Export
 
 * HTTP: `GET /api/v1/export/nq?project_id={project_id}` with an API key of that project. Returns `application/n-quads`.
-* CLI: `python -m src.rdf.export --project-id {project_id} --output dump.nq`
+* CLI: `python main.py export-nq {project_id} dump.nq`

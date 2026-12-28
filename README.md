@@ -77,6 +77,8 @@ python -m benchmarks.runners.run_contradiction --compare
 
 For full long-horizon LoCoMo-10 evaluation (10 conversations, 1,986 questions), see [`benchmarks/README.md`](benchmarks/README.md).
 
+**Canonical LoCoMo-10 numbers in this repo:** the July 2026 comparative run reports **85.7%** retrieval accuracy at **~2,329 tokens/question** — see [`benchmarks/results/locomo10_comparative_report.html`](benchmarks/results/locomo10_comparative_report.html) and [`benchmarks/results/locomo10_comparative_report.md`](benchmarks/results/locomo10_comparative_report.md). [condensate.io](https://condensate.io) may cite a different fair-run snapshot (e.g. **83.6%** at **~1,647** tokens/question, June 2026); treat that as marketing summary and this repo’s published reports as the reproducible source of truth.
+
 ---
 
 ## Installation & All SDKs

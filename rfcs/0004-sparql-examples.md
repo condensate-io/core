@@ -1,6 +1,6 @@
 # SPARQL examples for Condensate agents (RFC 0004)
 
-Named graphs are scoped per project and kind: entities, relations, assertions, episodic projection. Use `GET /api/v1/rdf/sparql` with a project API key (read-only queries only). Graph Store writes and SPARQL Update require admin credentials.
+Named graphs are scoped per project and kind: entities, relations, assertions, episodic projection. Use `GET` or `POST /sparql` with a project API key (read-only queries only). Graph Store writes and SPARQL Update require admin credentials.
 
 ## Tenant graph scoping
 
@@ -9,7 +9,7 @@ Every query must reference the authenticated project’s graph IRIs, for example
 ```sparql
 PREFIX cdt: <https://condensate.io/ns#>
 SELECT ?label WHERE {
-  GRAPH <https://condensate.io/project/PROJECT_UUID/graph/entities> {
+  GRAPH <https://condensate.io/project/PROJECT_UUID/entities> {
     ?e a cdt:Entity ;
        rdfs:label ?label .
   }
@@ -27,7 +27,7 @@ Return assertions that are still active or approved:
 PREFIX cdt: <https://condensate.io/ns#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT ?subjectText ?predicate ?objectText ?confidence WHERE {
-  GRAPH <https://condensate.io/project/PROJECT_UUID/graph/assertions> {
+  GRAPH <https://condensate.io/project/PROJECT_UUID/assertions> {
     ?a rdf:subject ?s ;
        rdf:predicate ?pred ;
        rdf:object ?o ;
@@ -51,7 +51,7 @@ Assertions carry `cdt:status` and optional `cdt:supersedes` links. To inspect su
 PREFIX cdt: <https://condensate.io/ns#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT ?a ?status ?subjectText ?objectText WHERE {
-  GRAPH <https://condensate.io/project/PROJECT_UUID/graph/assertions> {
+  GRAPH <https://condensate.io/project/PROJECT_UUID/assertions> {
     ?a a cdt:Assertion ;
        cdt:status ?status ;
        cdt:subjectText ?subjectText ;
